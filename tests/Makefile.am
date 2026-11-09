@@ -18,7 +18,7 @@ endif
 if HAVE_CHECK
 
 TESTS = check_marshal check_pattern check_bitmap check_fixedpoint \
-	check_lldp check_cdp check_sonmp check_edp check_tx_fast_start
+	check_frame check_lldp check_cdp check_sonmp check_edp check_tx_fast_start
 AM_CFLAGS += @check_CFLAGS@ -Wno-format-extra-args
 LDADD += @check_LIBS@
 
@@ -35,6 +35,10 @@ check_tx_fast_start_CFLAGS = $(AM_CFLAGS) @libevent_CFLAGS@
 
 check_bitmap_SOURCES = check_bitmap.c \
 	$(top_srcdir)/src/daemon/lldpd.h
+
+check_frame_SOURCES = check_frame.c \
+	$(top_srcdir)/src/daemon/lldpd.h \
+	$(top_srcdir)/src/daemon/frame.h
 
 check_lldp_SOURCES = check_lldp.c \
 	$(top_srcdir)/src/daemon/lldpd.h \
