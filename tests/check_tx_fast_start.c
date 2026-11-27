@@ -14,12 +14,18 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-#include <check.h>
-#include <event2/event.h>
-#include <net/if.h>
-#include <stdio.h>
-
 #include "../src/daemon/lldpd.h"
+
+#include <check.h>
+#include <stdio.h>
+#if defined(__clang__)
+#  pragma clang diagnostic push
+#  pragma clang diagnostic ignored "-Wdocumentation"
+#endif
+#include <event2/event.h>
+#if defined(__clang__)
+#  pragma clang diagnostic pop
+#endif
 
 static struct lldpd cfg;
 static struct lldpd_chassis chassis;
