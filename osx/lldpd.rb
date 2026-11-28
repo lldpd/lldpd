@@ -27,7 +27,6 @@ class Lldpd < Formula
       --with-readline
       --with-xml
       --without-launchddaemonsdir
-      CPPFLAGS=-DRONLY=1
     ]
     args << (build.with?("snmp") ? "--with-snmp" : "--without-snmp")
 
