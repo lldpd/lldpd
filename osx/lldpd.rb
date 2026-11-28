@@ -20,17 +20,14 @@ class Lldpd < Formula
   uses_from_macos "libxml2"
 
   def install
-    readline = Formula["readline"]
     args = %W[
-      --prefix=#{prefix}
       --sysconfdir=#{etc}
       --localstatedir=#{var}
       --with-privsep-chroot=/var/empty
       --with-readline
       --with-xml
       --without-launchddaemonsdir
-      CPPFLAGS=-I#{readline.include}\ -DRONLY=1
-      LDFLAGS=-L#{readline.lib}
+      CPPFLAGS=-DRONLY=1
     ]
     args << (build.with?("snmp") ? "--with-snmp" : "--without-snmp")
 
