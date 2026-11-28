@@ -85,4 +85,9 @@ class Lldpd < Formula
     keep_alive true
     require_root true
   end
+
+  test do
+    output = shell_output("#{sbin}/lldpcli -u #{testpath}/lldpd.socket show neighbors 2>&1", 1)
+    assert_match "unable to connect to socket #{testpath}/lldpd.socket", output
+  end
 end
