@@ -91,6 +91,7 @@ client_handle_set_configuration(struct lldpd *cfg, enum hmsg_type *type, void *i
 			    cfg->g_config.c_tx_interval * cfg->g_config.c_tx_hold;
 			cfg->g_config.c_ttl =
 			    MIN((cfg->g_config.c_ttl + 999) / 1000, 65535);
+			lldpd_set_local_change_all(cfg, "transmit interval");
 		}
 		levent_send_now(cfg);
 	}
@@ -101,6 +102,7 @@ client_handle_set_configuration(struct lldpd *cfg, enum hmsg_type *type, void *i
 		cfg->g_config.c_ttl =
 		    cfg->g_config.c_tx_interval * cfg->g_config.c_tx_hold;
 		cfg->g_config.c_ttl = MIN((cfg->g_config.c_ttl + 999) / 1000, 65535);
+		lldpd_set_local_change_all(cfg, "transmit hold");
 	}
 	if (CHANGED(c_max_neighbors) && config->c_max_neighbors > 0) {
 		log_debug("rpc", "client change maximum neighbors to %d",
@@ -121,6 +123,7 @@ client_handle_set_configuration(struct lldpd *cfg, enum hmsg_type *type, void *i
 		log_debug("rpc", "change lldp agent type to %d",
 		    config->c_lldp_agent_type);
 		cfg->g_config.c_lldp_agent_type = config->c_lldp_agent_type;
+		lldpd_set_local_change_all(cfg, "agent type");
 		levent_update_now(cfg);
 	}
 	if (CHANGED(c_lldp_portdescr_type) &&
@@ -194,6 +197,7 @@ client_handle_set_configuration(struct lldpd *cfg, enum hmsg_type *type, void *i
 		free(cfg->g_config.c_platform);
 		cfg->g_config.c_platform = xstrdup(config->c_platform);
 		lldpd_update_localchassis(cfg);
+		lldpd_set_local_change_all(cfg, "platform");
 		levent_update_now(cfg);
 	}
 	if (CHANGED_STR(c_hostname)) {
@@ -221,6 +225,7 @@ client_handle_set_configuration(struct lldpd *cfg, enum hmsg_type *type, void *i
 		log_debug("rpc", "%s chassis capabilities advertisement",
 		    config->c_cap_advertise ? "enable" : "disable");
 		cfg->g_config.c_cap_advertise = config->c_cap_advertise;
+		lldpd_set_local_change_all(cfg, "capabilities advertisement");
 		levent_update_now(cfg);
 	}
 	if (CHANGED(c_cap_override)) {
