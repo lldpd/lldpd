@@ -1,3 +1,7 @@
+lldpd (1.0.25)
+ * Fix:
+   + Enable tx-fast-start when there is an LLPDU change.
+
 lldpd (1.0.24)
  * Changes:
    + Add back support for sending 802.3bt TLVs.
