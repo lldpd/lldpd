@@ -577,7 +577,7 @@ netlink_recv(struct lldpd *cfg, int s, struct interfaces_device_list *ifs,
 				log_warnx("netlink",
 				    "should have received something, but didn't");
 				ret = 0;
-				goto out;
+				goto end;
 			}
 			int rsize = cfg->g_netlink->nl_socket_recv_size;
 			if (errno == ENOBUFS && rsize > 0 &&
@@ -605,11 +605,11 @@ netlink_recv(struct lldpd *cfg, int s, struct interfaces_device_list *ifs,
 			}
 			log_warn("netlink", "unable to receive netlink answer");
 			ret = -1;
-			goto out;
+			goto end;
 		}
 		if (!len) {
 			ret = 0;
-			goto out;
+			goto end;
 		}
 
 		if (iov.iov_len < len || (rtnl_reply.msg_flags & MSG_TRUNC)) {
@@ -623,7 +623,7 @@ netlink_recv(struct lldpd *cfg, int s, struct interfaces_device_list *ifs,
 			if (!tmp) {
 				log_warn("netlink", "not enough memory");
 				ret = -1;
-				goto out;
+				goto end;
 			}
 			log_debug("netlink", "enlarge message size to %zu bytes", len);
 			iov.iov_base = tmp;
@@ -823,13 +823,13 @@ end:
 						break;
 					}
 				}
+				if (iface2 == NULL) iface1->lower = NULL;
 			} else {
 				iface1->lower = NULL;
 			}
 		}
 	}
 
-out:
 	free(iov.iov_base);
 	return ret;
 }
