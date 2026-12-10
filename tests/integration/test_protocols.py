@@ -154,3 +154,20 @@ def test_sonmp(lldpd, lldpcli, links, namespaces):
         port = out["lldp.eth0.port.local"][-1]
         assert out["lldp.eth0.port.local"] == "00-00-0{}".format(port)
         assert out["lldp.eth0.port.descr"] == "port {}".format(port)
+
+
+def test_lldp_only_not_counted_as_dropped(lldpd, lldpcli, links, namespaces):
+    """With only LLDP enabled, received LLDPDUs should not be counted as
+    rx_dropped, even when an ingress qdisc is attached to the interface."""
+    links(namespaces(1), namespaces(2))
+    with namespaces(1):
+        with pyroute2.IPRoute() as ipr:
+            ipr.tc("add", "clsact", ipr.link_lookup(ifname="eth0")[0])
+        lldpd("-r")
+    with namespaces(2):
+        lldpd()
+    with namespaces(1):
+        out = lldpcli("-f", "keyvalue", "show", "neighbors")
+        assert out["lldp.eth0.chassis.name"] == "ns-2.example.com"
+        with open("/sys/class/net/eth0/statistics/rx_dropped") as f:
+            assert int(f.read()) == 0

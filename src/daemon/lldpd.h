@@ -211,8 +211,9 @@ void asroot_open(void);
 int priv_exist(const char *);
 void asroot_exist(void);
 #endif
-int priv_iface_init(int, char *);
-int asroot_iface_init_os(int, char *, int *);
+int lldpd_iface_proto(struct lldpd *);
+int priv_iface_init(int, char *, int);
+int asroot_iface_init_os(int, char *, int, int *);
 int priv_iface_multicast(const char *, const u_int8_t *, int);
 int priv_iface_description(const char *, const char *);
 int asroot_iface_description_os(const char *, const char *);
