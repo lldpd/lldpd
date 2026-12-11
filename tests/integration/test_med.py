@@ -110,6 +110,18 @@ class TestLldpMed(object):
                 },
             ),
             (
+                "location coordinate latitude 0.5S longitude 0.1278W "
+                "altitude 0.5 m datum WGS84",
+                "Coordinates",
+                {
+                    "geoid": "WGS84",
+                    "lat": "0.5S",
+                    "lon": "0.1277W",
+                    "altitude.unit": "m",
+                    "altitude": "0.5",
+                },
+            ),
+            (
                 "location address country US language en_US street "
                 '"Commercial Road" city "Roseville"',
                 "Civic address",

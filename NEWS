@@ -2,6 +2,8 @@ lldpd (1.0.25)
  * Fix:
    + Enable tx-fast-start when there is an LLPDU change.
    + Fix use-after-free when the lower interface of a VLAN is removed.
+   + Keep the sign of an LLDP-MED latitude, longitude or altitude
+     between -1 and 1 (for example, "latitude 0.5S").
 
 lldpd (1.0.24)
  * Changes:
