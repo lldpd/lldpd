@@ -62,6 +62,7 @@ fp_strtofp(const char *repr, char **end, unsigned intbits, unsigned fltbits)
 		result.integer.value = ~(1LL << (intbits - 1)) + 1;
 	if (*endptr == '.') {
 		long long precision = 1;
+		int negative = (memchr(repr, '-', endptr - repr) != NULL);
 		e2 = endptr + 1;
 		result.fraction.value = strtoll(e2, &endptr, 10);
 		/* Convert to a representation in power of two. Get the
@@ -80,6 +81,10 @@ fp_strtofp(const char *repr, char **end, unsigned intbits, unsigned fltbits)
 		    (sizeof(precision) * 8 - __builtin_clzll(precision - 1));
 		if (result.fraction.precision > fltbits)
 			result.fraction.precision = fltbits;
+		/* With a zero integer part ("-0.5"), the sign can only be
+		 * carried by the fraction. */
+		if (negative && result.integer.value == 0)
+			result.fraction.value = -result.fraction.value;
 	}
 	if (end) *end = endptr;
 	return result;
@@ -93,6 +98,9 @@ fp_strtofp(const char *repr, char **end, unsigned intbits, unsigned fltbits)
  *               second one when negative instead of prefixing by `-`.
  * @return the string representation
  *
+ * The sign of a number is the sign of its integer part. When the integer part
+ * is 0, it is the sign of its fraction part.
+ *
  * Since we convert from binary to decimal, we are as precise as the binary
  * representation.
  */
@@ -101,11 +109,11 @@ fp_fptostr(struct fp_number fp, const char *suffix)
 {
 	char *result = NULL;
 	char *frac = NULL;
-	int negative = (fp.integer.value < 0);
+	int negative = (fp.integer.value < 0 || fp.fraction.value < 0);
 	if (fp.fraction.value == 0)
 		frac = strdup("");
 	else {
-		long long decimal = fp.fraction.value;
+		long long decimal = llabs(fp.fraction.value);
 		long long precision = 1;
 		int len = 0;
 		while ((1LL << fp.fraction.precision) > precision) {
@@ -232,7 +240,7 @@ fp_buftofp(const unsigned char *buf, unsigned intbits, unsigned fltbits, unsigne
 	if (negative) value = (~value + 1) & ((1ULL << (intbits + fltbits - 1)) - 1);
 	struct fp_number result = { .integer = { value >> fltbits, intbits },
 		.fraction = { value & ((1ULL << fltbits) - 1), fltbits, precision } };
-	if (negative) result.integer.value = -result.integer.value;
+	if (negative) result = fp_negate(result);
 
 	return result;
 }
@@ -246,6 +254,7 @@ fp_negate(struct fp_number fp)
 	unsigned intbits = fp.integer.bits;
 	struct fp_number result = fp;
 	result.integer.value = -result.integer.value;
+	if (fp.integer.value == 0) result.fraction.value = -result.fraction.value;
 	if (result.integer.value >= (1LL << (intbits - 1)))
 		result.integer.value = (1LL << (intbits - 1)) - 1;
 	else if (result.integer.value < ~(1LL << (intbits - 1)) + 1)

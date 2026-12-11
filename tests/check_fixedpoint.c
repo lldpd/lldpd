@@ -169,6 +169,35 @@ START_TEST(test_string_representation_negative_float)
 }
 END_TEST
 
+START_TEST(test_string_representation_negative_below_one)
+{
+	/* The integer part is 0: the sign is carried by the fraction */
+	struct fp_number fp1 = fp_strtofp("-0.5", NULL, 9, 25);
+	struct fp_number fp2 = fp_strtofp("-0.25", NULL, 22, 8);
+	ck_assert_int_eq(fp1.integer.value, 0);
+	ck_assert_int_eq(fp1.fraction.value, -(1 << 24));
+	ck_assert_str_eq(fp_fptostr(fp1, NULL), "-0.5");
+	ck_assert_str_eq(fp_fptostr(fp1, "NS"), "0.5S");
+	ck_assert_str_eq(fp_fptostr(fp2, NULL), "-0.25");
+	ck_assert_str_eq(fp_fptostr(fp2, "ES"), "0.25S");
+}
+END_TEST
+
+START_TEST(test_string_parsing_suffix_below_one)
+{
+	/* This is what the coordinate setters do with "0.5S" and "0.25W" */
+	char *end;
+	struct fp_number fp = fp_strtofp("0.5S", &end, 9, 25);
+	ck_assert_int_eq(*end, 'S');
+	fp = fp_negate(fp);
+	ck_assert_str_eq(fp_fptostr(fp, "NS"), "0.5S");
+	fp = fp_strtofp("0.25W", &end, 9, 25);
+	ck_assert_int_eq(*end, 'W');
+	fp = fp_negate(fp);
+	ck_assert_str_eq(fp_fptostr(fp, "EW"), "0.25W");
+}
+END_TEST
+
 START_TEST(test_buffer_representation_positive_float)
 {
 	unsigned char buffer[5] = {};
@@ -210,6 +239,31 @@ START_TEST(test_buffer_representation_altitude)
 	struct fp_number fp = fp_strtofp("14.5", NULL, 22, 8);
 	fp_fptobuf(fp, buffer, 0);
 	fail_unless(memcmp(buffer, expected, sizeof(buffer)) == 0);
+}
+END_TEST
+
+START_TEST(test_buffer_representation_negative_below_one)
+{
+	unsigned char buffer[5] = {};
+	/* -0.5 = 1111111111.0000000000000000000000000 (9+25 bits) */
+	unsigned char expected1[] = { (13 << 2) | 3, 0xff, 0x00, 0x00, 0x00 };
+	/* -0.5 = 11111111111111111111111.10000000 (22+8 bits) */
+	unsigned char expected2[] = { (26 << 2) | 3, 0xff, 0xff, 0xf8, 0x00 };
+	struct fp_number fp = fp_strtofp("-0.5", NULL, 9, 25);
+	fp_fptobuf(fp, buffer, 0);
+	fail_unless(memcmp(buffer, expected1, sizeof(expected1)) == 0);
+	fp = fp_buftofp(buffer, 9, 25, 0);
+	ck_assert_int_eq(fp.integer.value, 0);
+	ck_assert_str_eq(fp_fptostr(fp, NULL), "-0.5");
+	ck_assert_str_eq(fp_fptostr(fp, "NS"), "0.5S");
+
+	memset(buffer, 0, sizeof(buffer));
+	fp = fp_strtofp("-0.5", NULL, 22, 8);
+	fp_fptobuf(fp, buffer, 0);
+	fail_unless(memcmp(buffer, expected2, sizeof(expected2)) == 0);
+	fp = fp_buftofp(buffer, 22, 8, 0);
+	ck_assert_int_eq(fp.integer.value, 0);
+	ck_assert_str_eq(fp_fptostr(fp, NULL), "-0.5");
 }
 END_TEST
 
@@ -271,6 +325,16 @@ START_TEST(test_buffer_parsing_negative_float_with_shift)
 }
 END_TEST
 
+START_TEST(test_buffer_parsing_negative_below_one)
+{
+	unsigned char buffer[] = { (13 << 2) | 3, 0xff, 0x00, 0x00, 0x00 };
+	struct fp_number fp = fp_buftofp(buffer, 9, 25, 0);
+	ck_assert_int_eq(fp.integer.value, 0);
+	ck_assert_int_eq(fp.fraction.value, -(1 << 24));
+	ck_assert_str_eq(fp_fptostr(fp, "NS"), "0.5S");
+}
+END_TEST
+
 START_TEST(test_buffer_parsing_too_large_resolution)
 {
 	unsigned char buffer[] = { 0x3f << 2, 45 << 1 | 1, 0x00, 0x00, 0x00 };
@@ -301,6 +365,32 @@ START_TEST(test_negate_negative)
 }
 END_TEST
 
+START_TEST(test_negate_below_one)
+{
+	struct fp_number fp = fp_strtofp("0.5", NULL, 9, 25);
+	struct fp_number nfp = fp_negate(fp);
+	ck_assert_int_eq(nfp.integer.value, 0);
+	ck_assert_int_eq(nfp.fraction.value, -fp.fraction.value);
+	ck_assert_str_eq(fp_fptostr(nfp, NULL), "-0.5");
+	nfp = fp_negate(nfp);
+	ck_assert_int_eq(nfp.integer.value, 0);
+	ck_assert_int_eq(nfp.fraction.value, fp.fraction.value);
+	ck_assert_str_eq(fp_fptostr(nfp, NULL), "0.5");
+}
+END_TEST
+
+START_TEST(test_negate_zero)
+{
+	struct fp_number fp1 = fp_negate(fp_strtofp("0", NULL, 9, 25));
+	struct fp_number fp2 = fp_strtofp("-0", NULL, 9, 25);
+	ck_assert_int_eq(fp1.integer.value, 0);
+	ck_assert_int_eq(fp1.fraction.value, 0);
+	ck_assert_str_eq(fp_fptostr(fp1, NULL), "0");
+	ck_assert_str_eq(fp_fptostr(fp1, "NS"), "0N");
+	ck_assert_str_eq(fp_fptostr(fp2, NULL), "0");
+}
+END_TEST
+
 #endif
 
 static Suite *
@@ -325,8 +415,11 @@ fixedpoint_suite(void)
 	tcase_add_test(tc_fp,
 	    test_string_representation_positive_float_with_leading_zero);
 	tcase_add_test(tc_fp, test_string_representation_negative_float);
+	tcase_add_test(tc_fp, test_string_representation_negative_below_one);
+	tcase_add_test(tc_fp, test_string_parsing_suffix_below_one);
 	tcase_add_test(tc_fp, test_buffer_representation_positive_float);
 	tcase_add_test(tc_fp, test_buffer_representation_negative_float);
+	tcase_add_test(tc_fp, test_buffer_representation_negative_below_one);
 	tcase_add_test(tc_fp, test_buffer_representation_with_shift);
 	tcase_add_test(tc_fp, test_buffer_representation_altitude);
 	tcase_add_test(tc_fp, test_buffer_parsing_positive_float);
@@ -334,9 +427,12 @@ fixedpoint_suite(void)
 	tcase_add_test(tc_fp, test_buffer_parsing_negative_float);
 	tcase_add_test(tc_fp, test_buffer_parsing_positive_float_with_shift);
 	tcase_add_test(tc_fp, test_buffer_parsing_negative_float_with_shift);
+	tcase_add_test(tc_fp, test_buffer_parsing_negative_below_one);
 	tcase_add_test(tc_fp, test_buffer_parsing_too_large_resolution);
 	tcase_add_test(tc_fp, test_negate_positive);
 	tcase_add_test(tc_fp, test_negate_negative);
+	tcase_add_test(tc_fp, test_negate_below_one);
+	tcase_add_test(tc_fp, test_negate_zero);
 	suite_add_tcase(s, tc_fp);
 #endif
 
