@@ -1,11 +1,4 @@
-lldpd (1.0.25)
- * Fix:
-   + Enable tx-fast-start when there is an LLPDU change.
-   + Fix use-after-free when the lower interface of a VLAN is removed.
-   + Keep the sign of an LLDP-MED latitude, longitude or altitude
-     between -1 and 1 (for example, "latitude 0.5S").
-
-lldpd (1.0.24)
+lldpd (not released)
  * Changes:
    + Add back support for sending 802.3bt TLVs.
  * Fix:
@@ -23,6 +16,10 @@ lldpd (1.0.24)
      "update" and "configure".
    + Do not let an argument match "<CR>" in lldpcli. With "complete",
      this allowed to run privileged commands without being privileged.
+   + Enable tx-fast-start when there is an LLPDU change.
+   + Fix use-after-free when the lower interface of a VLAN is removed.
+   + Keep the sign of an LLDP-MED latitude, longitude or altitude
+     between -1 and 1 (for example, "latitude 0.5S").
 
 lldpd (1.0.23)
  * Changes:
