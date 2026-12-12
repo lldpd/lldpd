@@ -1,4 +1,9 @@
 lldpd (1.0.25)
+ * Changes:
+   + On Linux, when only LLDP is enabled, bind raw sockets to the LLDP
+     ethertype instead of all protocols. Received LLDPDUs are no longer
+     counted as rx_dropped when an ingress qdisc or netfilter hook is
+     attached to the interface.
  * Fix:
    + Enable tx-fast-start when there is an LLPDU change.
    + Fix use-after-free when the lower interface of a VLAN is removed.

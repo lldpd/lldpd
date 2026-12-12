@@ -259,7 +259,7 @@ end:
 }
 
 int
-asroot_iface_init_os(int ifindex, char *name, int *fd)
+asroot_iface_init_os(int ifindex, char *name, int proto, int *fd)
 {
 	int rc;
 	/* Open listening socket to receive/send frames. The protocol is only
@@ -315,8 +315,12 @@ asroot_iface_init_os(int ifindex, char *name, int *fd)
 	}
 #endif
 
+	/* Binding to ETH_P_LLDP rather than ETH_P_ALL makes the socket a
+	 * protocol handler for 0x88cc instead of a tap, so the kernel does not
+	 * count received LLDP frames as rx_dropped (it does when a tc/netfilter
+	 * ingress hook is attached). Any other requested value means ETH_P_ALL. */
 	struct sockaddr_ll sa = { .sll_family = AF_PACKET,
-		.sll_protocol = htons(ETH_P_ALL),
+		.sll_protocol = htons(proto == ETH_P_LLDP ? ETH_P_LLDP : ETH_P_ALL),
 		.sll_ifindex = ifindex };
 	if (bind(*fd, (struct sockaddr *)&sa, sizeof(sa)) < 0) {
 		rc = errno;

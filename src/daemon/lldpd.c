@@ -583,6 +583,20 @@ lldpd_move_chassis(struct lldpd_chassis *ochassis, struct lldpd_chassis *chassis
 	free(chassis);
 }
 
+/* Ethertype to bind raw sockets to: ETH_P_LLDP when no other protocol is
+ * enabled, 0 (meaning all frames) otherwise. */
+int
+lldpd_iface_proto(struct lldpd *cfg)
+{
+	int i;
+	for (i = 0; cfg->g_protocols[i].mode != 0; i++) {
+		if (cfg->g_protocols[i].mode != LLDPD_MODE_LLDP &&
+		    cfg->g_protocols[i].enabled)
+			return 0;
+	}
+	return ETH_P_LLDP;
+}
+
 static int
 lldpd_guess_type(struct lldpd *cfg, char *frame, int s)
 {
