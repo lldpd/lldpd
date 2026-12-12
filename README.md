@@ -29,9 +29,11 @@ The following OS are supported:
  * OpenBSD
  * Solaris
 
-Windows is not supported but you can use
-[WinLLDPService](https://github.com/raspi/WinLLDPService/) as a
-transmit-only agent.
+Windows is not supported. On Windows Server, you can use the built-in LLDP agent
+through the [NetLldpAgent][] PowerShell module. You can also use
+[WinLLDP](https://github.com/oriolrius/WinLLDP).
+
+[NetLldpAgent]: https://learn.microsoft.com/en-us/powershell/module/netlldpagent
 
 ## Installation
 
