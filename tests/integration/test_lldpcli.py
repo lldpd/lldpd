@@ -773,6 +773,30 @@ def test_config_change(lldpd1, lldpcli, namespaces, command, name, expected):
         assert out["configuration.config.{}".format(name)] == str(expected)
 
 
+def test_config_change_out_of_range(request, lldpd1, lldpcli, namespaces):
+    commands = [
+        "configure lldp tx-hold 0",
+        "configure lldp tx-hold 101",
+        # 2^32 + 5 must not be taken as 5
+        "configure lldp tx-hold 4294967301",
+        "configure system max-neighbors 0",
+        "configure system max-neighbors 4294967297",
+        "configure lldp fast-start tx-interval 0",
+        "configure lldp fast-start tx-interval 3601",
+        "configure lldp fast-start tx-interval 4294967298",
+    ]
+    if "LLDP-MED" in request.config.lldpd.features:
+        commands.append("configure med fast-start tx-interval 3601")
+    with namespaces(1):
+        config = lldpcli("-f", "keyvalue", "show", "configuration")
+        for command in commands:
+            # Each change is refused
+            result = lldpcli(*shlex.split(command))
+            assert result.returncode != 0, command
+        # and nothing was changed
+        assert lldpcli("-f", "keyvalue", "show", "configuration") == config
+
+
 def test_config_capabilities(lldpd1, lldpcli, namespaces):
     with namespaces(1):
         out = lldpcli("-f", "keyvalue", "show", "chassis")

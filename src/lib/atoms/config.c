@@ -15,6 +15,7 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
@@ -315,16 +316,29 @@ _lldpctl_atom_set_int_config(lldpctl_atom_t *atom, lldpctl_key_t key, long int v
 		config.c_enable_fast_start = c->config->c_enable_fast_start = value;
 		break;
 	case lldpctl_k_config_fast_start_interval:
-		config.c_tx_fast_interval = value;
-		if (value > 0 && value <= 3600) c->config->c_tx_fast_interval = value;
+		if (value > 0 && value <= 3600)
+			config.c_tx_fast_interval = c->config->c_tx_fast_interval =
+			    value;
+		else {
+			SET_ERROR(atom->conn, LLDPCTL_ERR_BAD_VALUE);
+			return NULL;
+		}
 		break;
 	case lldpctl_k_config_tx_hold:
-		config.c_tx_hold = value;
-		if (value > 0 && value <= 100) c->config->c_tx_hold = value;
+		if (value > 0 && value <= 100)
+			config.c_tx_hold = c->config->c_tx_hold = value;
+		else {
+			SET_ERROR(atom->conn, LLDPCTL_ERR_BAD_VALUE);
+			return NULL;
+		}
 		break;
 	case lldpctl_k_config_max_neighbors:
-		config.c_max_neighbors = value;
-		if (value > 0) c->config->c_max_neighbors = value;
+		if (value > 0 && value <= INT_MAX)
+			config.c_max_neighbors = c->config->c_max_neighbors = value;
+		else {
+			SET_ERROR(atom->conn, LLDPCTL_ERR_BAD_VALUE);
+			return NULL;
+		}
 		break;
 	case lldpctl_k_config_bond_slave_src_mac_type:
 		config.c_bond_slave_src_mac_type = value;
