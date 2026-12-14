@@ -232,7 +232,8 @@ netlink_parse_linkinfo(struct interfaces_device *iff, struct rtattr *rta, int le
 				log_debug("netlink", "interface %s is a VLAN",
 				    iff->name);
 				iff->type |= IFACE_VLAN_T;
-			} else if (!strcmp(kind, "bridge")) {
+			} else if (!strcmp(kind, "bridge") ||
+			    !strcmp(kind, "openvswitch")) {
 				log_debug("netlink", "interface %s is a bridge",
 				    iff->name);
 				iff->type |= IFACE_BRIDGE_T;
