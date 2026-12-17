@@ -22,6 +22,9 @@ lldpd (not released)
      between -1 and 1 (for example, "latitude 0.5S").
    + On Linux, recognise Open vSwitch bridges (netlink kind
      "openvswitch") as bridges.
+   + Check bounds when reading received LLDP, CDP, FDP, EDP and SONMP
+     frames. A missing or wrong length check in a decoder now leads to
+     the frame being dropped instead of an out-of-bound read.
 
 lldpd (1.0.23)
  * Changes:
