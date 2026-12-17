@@ -329,6 +329,36 @@ asroot_iface_init_os(int ifindex, char *name, int *fd)
 	return 0;
 }
 
+/* lldpd receives frames with ETH_P_ALL sockets. For the kernel, they are
+ * taps, not a handler for LLDP. When an ingress hook (tc, netfilter) is
+ * attached to an interface, each received LLDPDU is then counted as dropped
+ * (rx_dropped). A socket bound to ETH_P_LLDP on all interfaces, rejecting
+ * everything, registers a handler for LLDP. It is never read. We don't use
+ * it to receive frames as some layers (like Open vSwitch) consume them
+ * before such a handler is called. */
+void
+asroot_lldp_handler(void)
+{
+	int fd;
+	static struct sock_filter reject_f[] = { BPF_STMT(BPF_RET | BPF_K, 0) };
+	struct sock_fprog prog = { .filter = reject_f, .len = 1 };
+	struct sockaddr_ll sa = { .sll_family = AF_PACKET,
+		.sll_protocol = htons(ETH_P_LLDP),
+		.sll_ifindex = 0 };
+
+	if ((fd = socket(PF_PACKET, SOCK_RAW, 0)) < 0) {
+		log_warn("privsep", "unable to open LLDP handler socket");
+		return;
+	}
+	if (setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &prog, sizeof(prog)) < 0 ||
+	    bind(fd, (struct sockaddr *)&sa, sizeof(sa)) < 0) {
+		log_warn("privsep", "unable to set up LLDP handler socket");
+		close(fd);
+		return;
+	}
+	log_debug("privsep", "LLDP handler socket registered");
+}
+
 int
 asroot_iface_description_os(const char *name, const char *description)
 {

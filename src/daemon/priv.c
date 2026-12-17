@@ -756,6 +756,9 @@ priv_init(const char *name, int snmp)
 			fatal("privsep", "unable to set exit function");
 
 		priv_caps(uid, gid);
+#  ifdef HOST_OS_LINUX
+		asroot_lldp_handler();
+#  endif
 
 		/* Install signal handlers */
 		const struct sigaction pass_to_child = { .sa_handler = sig_pass_to_chld,
@@ -778,6 +781,9 @@ priv_init(const char *name, int snmp)
 	sigaction(SIGCHLD, &child, NULL);
 	sig_chld(0); /* Reap already dead children */
 	log_warnx("priv", "no privilege separation available");
+#  ifdef HOST_OS_LINUX
+	asroot_lldp_handler();
+#  endif
 	priv_ping();
 #endif
 }
