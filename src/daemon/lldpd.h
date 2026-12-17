@@ -213,6 +213,9 @@ void asroot_exist(void);
 #endif
 int priv_iface_init(int, char *);
 int asroot_iface_init_os(int, char *, int *);
+#ifdef HOST_OS_LINUX
+void asroot_lldp_handler(void);
+#endif
 int priv_iface_multicast(const char *, const u_int8_t *, int);
 int priv_iface_description(const char *, const char *);
 int asroot_iface_description_os(const char *, const char *);
