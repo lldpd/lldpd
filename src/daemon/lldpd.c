@@ -74,6 +74,13 @@ static struct protocol protos[] = {
 	{ LLDPD_MODE_FDP, 0, "FDP", 'f', fdp_send, cdp_decode, NULL,
 	    { FDP_MULTICAST_ADDR } },
 #endif
+#ifdef ENABLE_MNDP
+	/* Receive-only. MNDP is sent to the IPv4 broadcast address, which is
+	 * not registered, and to ff02::1, which is registered in case IPv6 is
+	 * disabled on the interface. */
+	{ LLDPD_MODE_MNDP, 0, "MNDP", 't', NULL, mndp_decode, mndp_guess,
+	    { MNDP_MULTICAST_ADDR } },
+#endif
 	{ 0, 0, "any", ' ', NULL, NULL, NULL, { { 0, 0, 0, 0, 0, 0 } } }
 };
 
@@ -125,7 +132,7 @@ usage(void)
 	fprintf(stderr, "\n");
 
 #if defined ENABLE_CDP || defined ENABLE_EDP || defined ENABLE_FDP || \
-    defined ENABLE_SONMP
+    defined ENABLE_SONMP || defined ENABLE_MNDP
 	fprintf(stderr, "Additional protocol support.\n");
 #  ifdef ENABLE_CDP
 	fprintf(stderr, "-c       Enable the support of CDP protocol. (Cisco)\n");
@@ -138,6 +145,9 @@ usage(void)
 #  endif
 #  ifdef ENABLE_SONMP
 	fprintf(stderr, "-s       Enable the support of SONMP protocol. (Nortel)\n");
+#  endif
+#  ifdef ENABLE_MNDP
+	fprintf(stderr, "-t       Enable the reception of MNDP protocol. (MikroTik)\n");
 #  endif
 
 	fprintf(stderr, "\n");
@@ -583,6 +593,16 @@ lldpd_move_chassis(struct lldpd_chassis *ochassis, struct lldpd_chassis *chassis
 	free(chassis);
 }
 
+/* Some protocols are only decoded, we never send them. */
+static int
+lldpd_protocol_receive_only(struct lldpd *cfg, int mode)
+{
+	for (int i = 0; cfg->g_protocols[i].mode != 0; i++)
+		if (cfg->g_protocols[i].mode == mode)
+			return cfg->g_protocols[i].send == NULL;
+	return 0;
+}
+
 static int
 lldpd_guess_type(struct lldpd *cfg, char *frame, int s)
 {
@@ -806,7 +826,7 @@ lldpd_decode(struct lldpd *cfg, char *frame, int s, struct lldpd_hardware *hardw
 #endif
 	}
 
-	if (!oport) {
+	if (!oport && !lldpd_protocol_receive_only(cfg, port->p_protocol)) {
 		/* New neighbor, fast start */
 		if (hardware->h_cfg->g_config.c_enable_fast_start &&
 		    !hardware->h_tx_fast) {
@@ -973,11 +993,25 @@ lldpd_hide_ports(struct lldpd *cfg, struct lldpd_hardware *hardware, int mask)
 
 	log_debug("smartfilter", "apply smart filter for port %s", hardware->h_ifname);
 
-	/* Compute the number of occurrences of each protocol */
+	/* Compute the number of occurrences of each protocol. A receive-only
+	   protocol must not be selected over a protocol we can send: its
+	   neighbors would hide the others and we would stop sending the
+	   protocol they speak. Therefore, receive-only protocols are only
+	   counted for the incoming filter and only when no other protocol
+	   is present. For the outgoing filter, their neighbors are always
+	   hidden as we never send them anything. */
 	for (i = 0; i <= LLDPD_MODE_MAX; i++)
 		protocols[i] = 0;
-	TAILQ_FOREACH (port, &hardware->h_rports, p_entries)
+	found = 0;
+	TAILQ_FOREACH (port, &hardware->h_rports, p_entries) {
+		if (lldpd_protocol_receive_only(cfg, port->p_protocol)) continue;
 		protocols[lldpd_protocol_family(port->p_protocol)]++;
+		found = 1;
+	}
+	if (!found && mask == SMART_INCOMING) {
+		TAILQ_FOREACH (port, &hardware->h_rports, p_entries)
+			protocols[lldpd_protocol_family(port->p_protocol)]++;
+	}
 
 	/* Turn the protocols[] array into an array of
 	   enabled/disabled protocols. 1 means enabled, 0
@@ -1193,6 +1227,7 @@ lldpd_send(struct lldpd_hardware *hardware)
 	sent = 0;
 	for (i = 0; cfg->g_protocols[i].mode != 0; i++) {
 		if (!cfg->g_protocols[i].enabled) continue;
+		if (cfg->g_protocols[i].send == NULL) continue;
 		/* We send only if we have at least one remote system
 		 * speaking this protocol or if the protocol is forced */
 		if (cfg->g_protocols[i].enabled > 1) {
@@ -1222,6 +1257,7 @@ lldpd_send(struct lldpd_hardware *hardware)
 		 * available protocol. */
 		for (i = 0; cfg->g_protocols[i].mode != 0; i++) {
 			if (!cfg->g_protocols[i].enabled) continue;
+			if (cfg->g_protocols[i].send == NULL) continue;
 			TRACE(LLDPD_FRAME_SEND(hardware->h_ifname,
 			    cfg->g_protocols[i].name));
 			log_debug("send", "fallback to protocol %s for %s",
@@ -1230,7 +1266,7 @@ lldpd_send(struct lldpd_hardware *hardware)
 			break;
 		}
 		if (cfg->g_protocols[i].mode == 0)
-			log_warnx("send", "no protocol enabled, dunno what to send");
+			log_debug("send", "no protocol enabled, dunno what to send");
 	}
 }
 
@@ -1794,7 +1830,7 @@ lldpd_main(int argc, char *argv[], char *envp[])
 	 * get deprecated at some point. */
 	char *popt,
 	    opts[] = "H:vhkrdD:p:xX:m:u:4:6:I:C:p:M:P:S:iL:O:@                    ";
-	int i, found, advertise_version = 1;
+	int i, found, can_send = 0, advertise_version = 1;
 #ifdef ENABLE_LLDPMED
 	int lldpmed = 0, noinventory = 0;
 #endif
@@ -2234,6 +2270,16 @@ lldpd_main(int argc, char *argv[], char *envp[])
 			protos[i].enabled = 1;
 		}
 
+		/* Receive-only protocols cannot be forced */
+		if (protos[i].send == NULL && protos[i].enabled > 1) {
+			log_warnx("main",
+			    "protocol %s is receive-only, it cannot be forced",
+			    protos[i].name);
+			protos[i].enabled = 1;
+		}
+
+		if (protos[i].enabled && protos[i].send != NULL) can_send = 1;
+
 		if (protos[i].enabled > 1)
 			log_info("main", "protocol %s enabled and forced",
 			    protos[i].name);
@@ -2242,6 +2288,9 @@ lldpd_main(int argc, char *argv[], char *envp[])
 		else
 			log_info("main", "protocol %s disabled", protos[i].name);
 	}
+	if (!can_send && !cfg->g_config.c_receiveonly)
+		log_warnx("main",
+		    "no enabled protocol can be sent, nothing will be sent");
 
 	if ((cfg->g_config_startup = lldpd_config_dup(&cfg->g_config)) == NULL)
 		fatal("main", "unable to save startup configuration");

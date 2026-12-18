@@ -18,7 +18,7 @@ endif
 if HAVE_CHECK
 
 TESTS = check_marshal check_pattern check_bitmap check_fixedpoint \
-	check_lldp check_cdp check_sonmp check_edp check_tx_fast_start
+	check_lldp check_cdp check_sonmp check_edp check_mndp check_tx_fast_start
 AM_CFLAGS += @check_CFLAGS@ -Wno-format-extra-args
 LDADD += @check_LIBS@
 
@@ -52,6 +52,10 @@ check_edp_SOURCES = check_edp.c \
 	$(top_srcdir)/src/daemon/lldpd.h \
 	common.h common.c check-compat.h pcap-hdr.h
 
+check_mndp_SOURCES = check_mndp.c \
+	$(top_srcdir)/src/daemon/lldpd.h \
+	common.h common.c check-compat.h pcap-hdr.h
+
 check_fixedpoint_SOURCES = check_fixedpoint.c
 check_fixedpoint_LDADD = $(top_builddir)/src/lib/libfixedpoint.la $(LDADD)
 
@@ -67,7 +71,7 @@ check_PROGRAMS += $(TESTS)
 endif
 
 if ENABLE_FUZZ_DECODE
-noinst_PROGRAMS = fuzz_lldp fuzz_cdp fuzz_sonmp fuzz_edp
+noinst_PROGRAMS = fuzz_lldp fuzz_cdp fuzz_sonmp fuzz_edp fuzz_mndp
 
 fuzz_lldp_SOURCES = fuzz_lldp.c \
 	$(top_srcdir)/src/daemon/lldpd.h
@@ -84,6 +88,10 @@ fuzz_sonmp_LDADD = $(top_builddir)/src/daemon/liblldpd.la $(LDADD) $(FUZZ_DECODE
 fuzz_edp_SOURCES = fuzz_edp.c \
 	$(top_srcdir)/src/daemon/lldpd.h
 fuzz_edp_LDADD = $(top_builddir)/src/daemon/liblldpd.la $(LDADD) $(FUZZ_DECODE_ENGINE)
+
+fuzz_mndp_SOURCES = fuzz_mndp.c \
+	$(top_srcdir)/src/daemon/lldpd.h
+fuzz_mndp_LDADD = $(top_builddir)/src/daemon/liblldpd.la $(LDADD) $(FUZZ_DECODE_ENGINE)
 endif
 
 MOSTLYCLEANFILES = *.pcap

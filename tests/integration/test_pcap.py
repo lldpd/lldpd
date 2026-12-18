@@ -116,3 +116,66 @@ def test_med_loc_malformed(lldpd1, lldpcli, namespaces):
             "lldp.eth0.lldp-med.Civic address.country": "F5",
             # Truncated
         }
+
+
+@pytest.mark.skipif("'MNDP' not in config.lldpd.protocols", reason="MNDP not supported")
+def test_mikrotik_css326(lldpd, lldpcli, links, namespaces):
+    # SwOS 2.20, sends neither its interface name nor its IP address
+    links(namespaces(1), namespaces(2))
+    with namespaces(1):
+        lldpd("-t", "-r")
+    with namespaces(2):
+        pytest.helpers.send_pcap("data/css326.pcap", "eth1")
+    with namespaces(1):
+        out = lldpcli("-f", "keyvalue", "show", "neighbors", "details")
+        assert out["lldp.eth0.age"].startswith("0 day, 00:00:")
+        del out["lldp.eth0.age"]
+        assert out == {
+            "lldp.eth0.via": "MNDP",
+            "lldp.eth0.rid": "1",
+            "lldp.eth0.chassis.mac": "00:00:5e:00:53:02",
+            "lldp.eth0.chassis.name": "MikroTik",
+            "lldp.eth0.chassis.descr": "MikroTik 2.20 (CSS326-24G-2S+)",
+            "lldp.eth0.chassis.mgmt-ip": "192.0.2.2",
+            "lldp.eth0.port.mac": "00:00:5e:00:53:02",
+            "lldp.eth0.port.ttl": "180",
+        }
+
+
+@pytest.mark.skipif("'MNDP' not in config.lldpd.protocols", reason="MNDP not supported")
+def test_mikrotik_crs112(lldpd, lldpcli, links, namespaces):
+    # RouterOS 7.25.3
+    links(namespaces(1), namespaces(2))
+    with namespaces(1):
+        lldpd("-t", "-r")
+    with namespaces(2):
+        pytest.helpers.send_pcap("data/crs112.pcap", "eth1")
+    with namespaces(1):
+        out = lldpcli("-f", "keyvalue", "show", "neighbors", "details")
+        assert out["lldp.eth0.age"].startswith("0 day, 00:00:")
+        del out["lldp.eth0.age"]
+        assert out == {
+            "lldp.eth0.via": "MNDP",
+            "lldp.eth0.rid": "1",
+            "lldp.eth0.chassis.mac": "00:00:5e:00:53:01",
+            "lldp.eth0.chassis.name": "MikroTik",
+            "lldp.eth0.chassis.descr": (
+                "MikroTik 7.25.3 2026-12-07 12:09:26 (CRS112-8P-4S)"
+            ),
+            "lldp.eth0.chassis.mgmt-ip": "192.0.2.1",
+            "lldp.eth0.port.ifname": "bridge/ether1",
+            "lldp.eth0.port.ttl": "121",
+        }
+        out = lldpcli("-f", "keyvalue", "show", "neighbors", "protocol", "mndp")
+        assert out["lldp.eth0.via"] == "MNDP"
+        out = lldpcli("-f", "keyvalue", "show", "neighbors", "protocol", "fdp")
+        assert out == {}
+
+
+@pytest.mark.skipif("'MNDP' not in config.lldpd.protocols", reason="MNDP not supported")
+def test_mikrotik_mndp_disabled(lldpd1, lldpcli, namespaces):
+    with namespaces(2):
+        pytest.helpers.send_pcap("data/css326.pcap", "eth1")
+    with namespaces(1):
+        out = lldpcli("-f", "keyvalue", "show", "neighbors")
+        assert out == {}
