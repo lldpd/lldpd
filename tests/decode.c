@@ -87,6 +87,14 @@ decode(char *frame, int size, struct lldpd_hardware *hardware,
 		decoded = 1;
 	}
 #endif
+#ifdef ENABLE_MNDP
+	if (mndp_decode(NULL, frame, size, hardware, nchassis, nport) == -1) {
+		fprintf(stderr, "Not decoded as a MNDP frame\n");
+	} else {
+		fprintf(stderr, "Decoded as a MNDP frame\n");
+		decoded = 1;
+	}
+#endif
 	return decoded;
 }
 

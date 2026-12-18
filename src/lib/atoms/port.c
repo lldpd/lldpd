@@ -33,6 +33,7 @@ static struct atom_map lldpd_protocol_map = { .key = lldpctl_k_port_protocol,
 	    { LLDPD_MODE_EDP, "EDP" },
 	    { LLDPD_MODE_FDP, "FDP" },
 	    { LLDPD_MODE_SONMP, "SONMP" },
+	    { LLDPD_MODE_MNDP, "MNDP" },
 	    { 0, NULL },
 	} };
 
