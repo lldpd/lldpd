@@ -22,6 +22,8 @@ lldpd (not released)
      between -1 and 1 (for example, "latitude 0.5S").
    + On Linux, recognise Open vSwitch bridges (netlink kind
      "openvswitch") as bridges.
+   + Make "show neighbors protocol fdp" in lldpcli show only FDP
+     neighbors instead of all neighbors.
 
 lldpd (1.0.23)
  * Changes:
