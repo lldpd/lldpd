@@ -21,6 +21,7 @@
 #include <unistd.h>
 #include <inttypes.h>
 #include <errno.h>
+#include <limits.h>
 #include <sys/ioctl.h>
 #if defined(__clang__)
 #  pragma clang diagnostic push
