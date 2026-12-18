@@ -729,7 +729,7 @@ display_interface(lldpctl_conn_t *conn, struct writer *w, int hidden,
 	if (!hidden && lldpctl_atom_get_int(port, lldpctl_k_port_hidden)) return;
 
 	/* user might have specified protocol to filter on display */
-	if ((protocol != LLDPD_MODE_MAX) &&
+	if ((protocol != DISPLAY_ANY_PROTOCOL) &&
 	    (protocol != lldpctl_atom_get_int(port, lldpctl_k_port_protocol)))
 		return;
 
@@ -791,7 +791,7 @@ display_interfaces(lldpctl_conn_t *conn, struct writer *w, struct cmd_env *env,
     int hidden, int details)
 {
 	lldpctl_atom_t *iface;
-	int protocol = LLDPD_MODE_MAX;
+	int protocol = DISPLAY_ANY_PROTOCOL;
 	const char *proto_str;
 
 	/* user might have specified protocol to filter display results */
@@ -843,7 +843,7 @@ display_local_interfaces(lldpctl_conn_t *conn, struct writer *w, struct cmd_env 
     int hidden, int details)
 {
 	lldpctl_atom_t *iface;
-	int protocol = LLDPD_MODE_MAX;
+	int protocol = DISPLAY_ANY_PROTOCOL;
 
 	tag_start(w, "lldp", "LLDP interfaces");
 	while ((iface = cmd_iterate_on_interfaces(conn, env))) {

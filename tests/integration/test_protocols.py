@@ -117,6 +117,33 @@ def test_fdp(lldpd, lldpcli, links, namespaces):
         assert out["lldp.eth0.port.descr"] == "eth1"
 
 
+@pytest.mark.skipif("'CDP' not in config.lldpd.protocols", reason="CDP not supported")
+@pytest.mark.skipif("'FDP' not in config.lldpd.protocols", reason="FDP not supported")
+@pytest.mark.parametrize(
+    "protocol, expected",
+    [
+        (None, ["CDPv2", "FDP", "LLDP"]),
+        ("lldp", "LLDP"),
+        ("cdpv2", "CDPv2"),
+        ("fdp", "FDP"),
+    ],
+)
+def test_protocol_filter(lldpd, lldpcli, links, namespaces, protocol, expected):
+    """FDP is the last protocol and should be filtered like the others."""
+    links(namespaces(1), namespaces(2))
+    with namespaces(1):
+        lldpd("-c", "-f", "-H", "0", "-r")
+    with namespaces(2):
+        lldpd("-l", "-ccc", "-ff")
+    with namespaces(1):
+        command = ["show", "neighbors"]
+        if protocol:
+            command += ["protocol", protocol]
+        out = lldpcli("-f", "keyvalue", *command)
+        via = out["lldp.eth0.via"]
+        assert (sorted(via) if isinstance(via, list) else via) == expected
+
+
 @pytest.mark.skipif("'EDP' not in config.lldpd.protocols", reason="EDP not supported")
 def test_edp(lldpd, lldpcli, links, namespaces):
     links(namespaces(1), namespaces(2))

@@ -164,7 +164,7 @@ watchcb(lldpctl_change_t type, lldpctl_atom_t *interface, lldpctl_atom_t *neighb
 	struct writer *w = wa->w;
 	const char *interfaces = cmdenv_get(env, "ports");
 	const char *proto_str;
-	int protocol = LLDPD_MODE_MAX;
+	int protocol = DISPLAY_ANY_PROTOCOL;
 
 	if (interfaces &&
 	    !contains(interfaces,

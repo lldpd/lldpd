@@ -121,6 +121,7 @@ const char *totag(const char *);
 #define DISPLAY_BRIEF 1
 #define DISPLAY_NORMAL 2
 #define DISPLAY_DETAILS 3
+#define DISPLAY_ANY_PROTOCOL (-1) /* Do not filter neighbors by protocol */
 void display_interfaces(lldpctl_conn_t *, struct writer *, struct cmd_env *, int, int);
 void display_interface(lldpctl_conn_t *, struct writer *, int, lldpctl_atom_t *,
     lldpctl_atom_t *, int, int);
