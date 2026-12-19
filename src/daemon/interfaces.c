@@ -287,8 +287,10 @@ iface_append_vlan_to_lower(struct lldpd *cfg, struct interfaces_device_list *int
 		return;
 	}
 
-	/* Easy: check if we have a lower interface. */
-	if (upper->lower) {
+	/* Easy: check if we have a lower interface, make an exception for DSA. */
+	if (upper->lower &&
+			(!upper->driver ||
+				strcmp(upper->driver, "dsa"))) {
 		log_debug("interfaces", "VLAN %s on lower interface %s", vlan->name,
 		    upper->name);
 		iface_append_vlan_to_lower(cfg, interfaces, vlan, upper->lower, depth);
