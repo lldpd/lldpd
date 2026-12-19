@@ -251,9 +251,11 @@ Discovery Protocol), SONMP (Nortel Discovery Protocol) and EDP
 (Extreme Discovery Protocol). However, recent versions of IOS should
 support LLDP and most Extreme stuff support LLDP. When a EDP, CDP or
 SONMP frame is received on a given interface, lldpd starts sending
-EDP, CDP, FDP or SONMP frame on this interface. Informations collected
-through EDP/CDP/FDP/SONMP are integrated with other informations and
-can be queried with `lldpcli` or through SNMP.
+EDP, CDP, FDP or SONMP frame on this interface. lldpd can also receive
+MNDP (MikroTik Neighbor Discovery Protocol), notably to discover
+MikroTik switches running SwOS, but never sends it. Informations
+collected through EDP/CDP/FDP/SONMP/MNDP are integrated with other
+informations and can be queried with `lldpcli` or through SNMP.
 
 More information:
  * http://en.wikipedia.org/wiki/Link_Layer_Discovery_Protocol
@@ -398,6 +400,7 @@ cd tests/
 ./fuzz_cdp   fuzzing_seed_corpus/fuzz_cdp_seed_corpus
 ./fuzz_edp   fuzzing_seed_corpus/fuzz_edp_seed_corpus
 ./fuzz_lldp  fuzzing_seed_corpus/fuzz_lldp_seed_corpus
+./fuzz_mndp  fuzzing_seed_corpus/fuzz_mndp_seed_corpus
 ./fuzz_sonmp fuzzing_seed_corpus/fuzz_sonmp_seed_corpus
 ```
 

@@ -340,7 +340,8 @@
 #define LLDPD_MODE_SONMP 4
 #define LLDPD_MODE_EDP 5
 #define LLDPD_MODE_FDP 6
-#define LLDPD_MODE_MAX LLDPD_MODE_FDP
+#define LLDPD_MODE_MNDP 7
+#define LLDPD_MODE_MAX LLDPD_MODE_MNDP
 
 /* Bond slave src mac type constants */
 #define LLDP_BOND_SLAVE_SRC_MAC_TYPE_UNKNOWN 0

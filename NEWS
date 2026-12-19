@@ -4,6 +4,9 @@ lldpd (not released)
      everything. Received LLDPDUs are no longer counted as rx_dropped when
      an ingress qdisc or netfilter hook is attached to an interface.
    + Add back support for sending 802.3bt TLVs.
+   + Add reception of MNDP (MikroTik Neighbor Discovery Protocol) with
+     -t, notably for MikroTik switches running SwOS, which do not speak
+     LLDP (#424).
  * Fix:
    + Truncate chassis ID, port ID, port description, system name and
      system description to 255 octets when sending LLDP, as required by
