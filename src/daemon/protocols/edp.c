@@ -222,7 +222,7 @@ edp_decode(struct lldpd *cfg, char *frame, int s, struct lldpd_hardware *hardwar
 	struct lldpd_chassis *chassis;
 	struct lldpd_port *port;
 #  ifdef ENABLE_DOT1
-	struct lldpd_mgmt *mgmt, *mgmt_next, *m;
+	struct lldpd_mgmt *mgmt;
 	struct lldpd_vlan *lvlan = NULL, *lvlan_next;
 #  endif
 	const unsigned char edpaddr[] = EDP_MULTICAST_ADDR;
@@ -471,23 +471,10 @@ edp_decode(struct lldpd *cfg, char *frame, int s, struct lldpd_hardware *hardwar
 					    v_entries);
 				}
 				/* And the IP addresses */
-				for (mgmt = TAILQ_FIRST(&chassis->c_mgmt); mgmt != NULL;
-				    mgmt = mgmt_next) {
-					mgmt_next = TAILQ_NEXT(mgmt, m_entries);
-					TAILQ_REMOVE(&chassis->c_mgmt, mgmt, m_entries);
-					/* Don't add an address that already exists! */
-					TAILQ_FOREACH (m, &oport->p_chassis->c_mgmt,
-					    m_entries)
-						if (m->m_family == mgmt->m_family &&
-						    !memcmp(&m->m_addr, &mgmt->m_addr,
-							sizeof(m->m_addr)))
-							break;
-					if (m == NULL)
-						TAILQ_INSERT_TAIL(
-						    &oport->p_chassis->c_mgmt, mgmt,
-						    m_entries);
-					else
-						free(mgmt);
+				if (!TAILQ_EMPTY(&chassis->c_mgmt)) {
+					lldpd_chassis_mgmt_cleanup(oport->p_chassis);
+					TAILQ_CONCAT(&oport->p_chassis->c_mgmt,
+					    &chassis->c_mgmt, m_entries);
 				}
 			}
 			/* We discard the remaining frame */
