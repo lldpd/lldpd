@@ -27,6 +27,10 @@ lldpd (not released)
      "openvswitch") as bridges.
    + Make "show neighbors protocol fdp" in lldpcli show only FDP
      neighbors instead of all neighbors.
+   + Replace management addresses of an EDP neighbor when receiving a
+     VLAN-only frame, instead of accumulating them without limit. Credit
+     goes to Weicheng Lin, Laile Xi, Kejin Xu, Hongsong Zhu for finding
+     this vulnerability.
 
 lldpd (1.0.23)
  * Changes:
