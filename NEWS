@@ -31,6 +31,9 @@ lldpd (not released)
      VLAN-only frame, instead of accumulating them without limit. Credit
      goes to Weicheng Lin, Laile Xi, Kejin Xu, Hongsong Zhu for finding
      this vulnerability.
+   + Replace invalid UTF-8 sequences and characters not allowed in XML in
+     the XML output of lldpcli. A neighbor sending them could make the
+     whole output empty.
 
 lldpd (1.0.23)
  * Changes:

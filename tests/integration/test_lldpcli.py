@@ -645,6 +645,20 @@ def test_watch_xml(lldpd1, lldpd, lldpcli, namespaces, links):
         assert canonicalize(ET.tostring(got)) == canonicalize(ET.tostring(expected))
 
 
+@pytest.mark.skipif("'XML' not in config.lldpcli.outputs", reason="XML not supported")
+def test_xml_invalid_characters(lldpd1, lldpd, lldpcli, namespaces):
+    with namespaces(2):
+        # 0xe9 alone is not valid UTF-8, 0x01 is not allowed in XML
+        lldpd("-S", "Caf\udce9 \x01switch", silent=True)
+    with namespaces(1):
+        result = lldpcli("-f", "xml", "show", "neighbors")
+        assert result.returncode == 0
+        xml = ET.fromstring(result.stdout.decode("utf-8"))
+        assert [x.text for x in xml.findall("./interface/chassis/descr")] == [
+            "Caf\ufffd \ufffdswitch"
+        ]
+
+
 @pytest.mark.skipif("'JSON' not in config.lldpcli.outputs", reason="JSON not supported")
 def test_watch_json(lldpd1, lldpd, lldpcli, namespaces, links):
     with namespaces(2):

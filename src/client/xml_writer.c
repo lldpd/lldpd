@@ -53,6 +53,46 @@ xml_new_writer(struct xml_writer_private *priv)
 		fatalx("lldpctl", "cannot start xml document");
 }
 
+/**
+ * Make a string suitable for inclusion in an XML document.
+ *
+ * Neighbors can send arbitrary bytes. libxml2 may discard the whole document if
+ * one of the strings is not valid UTF-8. As for JSON, replace invalid bytes with
+ * U+FFFD. Do the same for characters not allowed in XML 1.0.
+ *
+ * @return A newly allocated string or NULL if @p s is NULL.
+ */
+static char *
+xml_escape(const char *s, int tty)
+{
+	static const char replacement[] = "\xef\xbf\xbd";
+	char *escaped, *result, *d;
+	const char *p;
+	size_t len;
+
+	if (s == NULL) return NULL;
+	escaped = tty ? ctrl_escape(s) : NULL;
+	p = escaped ? escaped : s;
+	if ((result = d = malloc(strlen(p) * 3 + 1)) == NULL) fatal(NULL, NULL);
+	while (*p != '\0') {
+		unsigned char c = *p;
+		len = utf8_validate_cz(p);
+		if (len == 0 || (c < 0x20 && c != '\t' && c != '\n' && c != '\r') ||
+		    !strncmp(p, "\xef\xbf\xbe", 3) || !strncmp(p, "\xef\xbf\xbf", 3)) {
+			memcpy(d, replacement, 3);
+			d += 3;
+			p += len ? len : 1;
+		} else {
+			memcpy(d, p, len);
+			d += len;
+			p += len;
+		}
+	}
+	*d = '\0';
+	free(escaped);
+	return result;
+}
+
 static void
 xml_start(struct writer *w, const char *tag, const char *descr)
 {
@@ -77,7 +117,7 @@ static void
 xml_attr(struct writer *w, const char *tag, const char *descr, const char *value)
 {
 	struct xml_writer_private *p = w->priv;
-	char *escaped = p->tty ? ctrl_escape(value) : NULL;
+	char *escaped = xml_escape(value, p->tty);
 	if (escaped) value = escaped;
 
 	if (xmlTextWriterWriteFormatAttribute(p->xw, BAD_CAST tag, "%s",
@@ -94,7 +134,7 @@ static void
 xml_data(struct writer *w, const char *data)
 {
 	struct xml_writer_private *p = w->priv;
-	char *escaped = p->tty ? ctrl_escape(data) : NULL;
+	char *escaped = xml_escape(data, p->tty);
 	if (escaped) data = escaped;
 
 	if (xmlTextWriterWriteString(p->xw, BAD_CAST(data ? data : "")) < 0) {
