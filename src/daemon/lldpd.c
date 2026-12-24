@@ -2072,7 +2072,7 @@ lldpd_main(int argc, char *argv[], char *envp[])
 	int fd;
 	if (asprintf(&lockname, "%s.lock", ctlname) == -1)
 		fatal("main", "cannot build lock name");
-	if ((fd = open(lockname, O_CREAT | O_RDWR, 0000)) == -1)
+	if ((fd = open(lockname, O_CREAT | O_RDWR, 0600)) == -1)
 		fatal("main", "cannot create lock file for control socket");
 	close(fd);
 #ifdef ENABLE_PRIVSEP
