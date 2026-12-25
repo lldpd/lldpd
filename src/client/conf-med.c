@@ -311,6 +311,72 @@ cmd_medpolicy_remove(struct lldpctl_conn_t *conn, struct writer *w, struct cmd_e
 	return 1;
 }
 
+static int
+_cmd_medlocation_remove(struct lldpctl_conn_t *conn, struct cmd_env *env, int format)
+{
+	lldpctl_atom_t *port;
+	const char *name;
+	while ((port = cmd_iterate_on_ports(conn, env, &name))) {
+		lldpctl_atom_t *med_location = NULL, *med_locations = NULL;
+		lldpctl_atom_iter_t *iter;
+		int i;
+
+		med_locations = lldpctl_atom_get(port, lldpctl_k_port_med_locations);
+		if (med_locations == NULL) {
+			log_warnx("lldpctl",
+			    "unable to remove LLDP-MED location: support seems unavailable");
+			continue; /* Iterator needs to be run until end */
+		}
+
+		/* A location with format 0 erases the location at the same index. */
+		for (i = 1, iter = lldpctl_atom_iter(med_locations); iter && i < format;
+		    i++)
+			iter = lldpctl_atom_iter_next(med_locations, iter);
+		if (iter) med_location = lldpctl_atom_iter_value(med_locations, iter);
+		if (med_location == NULL)
+			log_warnx("lldpctl", "unable to find LLDP-MED location for %s",
+			    name);
+		else if (lldpctl_atom_set_int(med_location,
+			     lldpctl_k_med_location_format, 0) == NULL ||
+		    lldpctl_atom_set(port, lldpctl_k_port_med_locations,
+			med_location) == NULL)
+			log_warnx("lldpctl",
+			    "unable to remove LLDP MED location on %s. %s.", name,
+			    lldpctl_last_strerror(conn));
+		else
+			log_info("lldpctl",
+			    "LLDP-MED location has been removed for port %s", name);
+
+		lldpctl_atom_dec_ref(med_location);
+		lldpctl_atom_dec_ref(med_locations);
+	}
+	return 1;
+}
+
+static int
+cmd_medlocation_coordinate_remove(struct lldpctl_conn_t *conn, struct writer *w,
+    struct cmd_env *env, const void *arg)
+{
+	log_debug("lldpctl", "remove MED location coordinate");
+	return _cmd_medlocation_remove(conn, env, LLDP_MED_LOCFORMAT_COORD);
+}
+
+static int
+cmd_medlocation_address_remove(struct lldpctl_conn_t *conn, struct writer *w,
+    struct cmd_env *env, const void *arg)
+{
+	log_debug("lldpctl", "remove MED location address");
+	return _cmd_medlocation_remove(conn, env, LLDP_MED_LOCFORMAT_CIVIC);
+}
+
+static int
+cmd_medlocation_elin_remove(struct lldpctl_conn_t *conn, struct writer *w,
+    struct cmd_env *env, const void *arg)
+{
+	log_debug("lldpctl", "remove MED location ELIN");
+	return _cmd_medlocation_remove(conn, env, LLDP_MED_LOCFORMAT_ELIN);
+}
+
 /**
  * Register `configure med location coordinate` commands.
  */
@@ -408,6 +474,29 @@ register_commands_medloc(struct cmd_node *configure_med)
 	register_commands_medloc_coord(configure_medlocation);
 	register_commands_medloc_addr(configure_medlocation);
 	register_commands_medloc_elin(configure_medlocation);
+}
+
+/**
+ * Register `unconfigure med location` commands.
+ */
+static void
+register_commands_medloc_unconfigure(struct cmd_node *unconfigure_med)
+{
+	struct cmd_node *unconfigure_medlocation = commands_new(unconfigure_med,
+	    "location", "MED location configuration", NULL, NULL, NULL);
+
+	commands_new(commands_new(unconfigure_medlocation, "coordinate",
+			 "MED location coordinate configuration", NULL, NULL, NULL),
+	    NEWLINE, "Remove MED location coordinates", NULL,
+	    cmd_medlocation_coordinate_remove, NULL);
+	commands_new(commands_new(unconfigure_medlocation, "address",
+			 "MED location address configuration", NULL, NULL, NULL),
+	    NEWLINE, "Remove MED location address", NULL,
+	    cmd_medlocation_address_remove, NULL);
+	commands_new(commands_new(unconfigure_medlocation, "elin",
+			 "MED location ELIN configuration", NULL, NULL, NULL),
+	    NEWLINE, "Remove MED location ELIN number", NULL,
+	    cmd_medlocation_elin_remove, NULL);
 }
 
 static int
@@ -520,6 +609,7 @@ register_commands_configure_med(struct cmd_node *configure,
 	    commands_new(unconfigure, "med", "MED configuration", NULL, NULL, NULL);
 
 	register_commands_medloc(configure_med);
+	register_commands_medloc_unconfigure(unconfigure_med);
 	register_commands_medpol(configure_med);
 	register_commands_medpol_unconfigure(unconfigure_med);
 	register_commands_medpow(configure_med);

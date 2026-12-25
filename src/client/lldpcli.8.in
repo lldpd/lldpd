@@ -872,6 +872,14 @@ padded with 0. Here is an example of use:
 .D1 configure ports eth2 med location elin 911
 .Ed
 
+.Cd unconfigure
+.Op ports Ar ethX Op ,...
+.Cd med location
+.Cd coordinate | address | elin
+.Bd -ragged -offset XXXXXX
+Stop advertising the location with the given format on the given ports.
+.Ed
+
 .Cd configure
 .Op ports Ar ethX Op ,...
 .Cd med policy

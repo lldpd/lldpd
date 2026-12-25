@@ -409,6 +409,11 @@ _lldpctl_atom_set_int_med_location(lldpctl_atom_t *atom, lldpctl_key_t key,
 	case lldpctl_k_med_location_format:
 		switch (value) {
 		case 0: /* Disabling */
+			mloc->location->format = 0;
+			free(mloc->location->data);
+			mloc->location->data = NULL;
+			mloc->location->data_len = 0;
+			return atom;
 		case LLDP_MED_LOCFORMAT_COORD:
 			mloc->location->format = value;
 			free(mloc->location->data);
