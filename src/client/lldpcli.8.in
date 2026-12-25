@@ -960,6 +960,15 @@ A valid use of this command is:
 .D1 configure med policy application voice vlan 500 priority voice dscp 46
 .Ed
 
+.Cd unconfigure
+.Op ports Ar ethX Op ,...
+.Cd med policy
+.Cd application Ar application
+.Bd -ragged -offset XXXXXX
+Stop advertising the network policy for the given application type on
+the given ports.
+.Ed
+
 .Cd configure
 .Cd inventory hardware-revision Ar value
 .Bd -ragged -offset XXXXXX

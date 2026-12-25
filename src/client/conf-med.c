@@ -247,6 +247,70 @@ cmd_medpolicy(struct lldpctl_conn_t *conn, struct writer *w, struct cmd_env *env
 	return 1;
 }
 
+static int
+cmd_medpolicy_remove(struct lldpctl_conn_t *conn, struct writer *w, struct cmd_env *env,
+    const void *arg)
+{
+	log_debug("lldpctl", "remove MED policy");
+	const char *application = cmdenv_get(env, "application");
+	long int type = 0;
+	for (lldpctl_map_t *pol_map = lldpctl_key_get_map(lldpctl_k_med_policy_type);
+	    pol_map->string; pol_map++) {
+		if (!strcmp(pol_map->string, application)) {
+			type = pol_map->value;
+			break;
+		}
+	}
+	if (type == 0) {
+		log_warnx("lldpctl", "unknown MED policy application %s", application);
+		return 0;
+	}
+
+	lldpctl_atom_t *iface;
+	while ((iface = cmd_iterate_on_interfaces(conn, env))) {
+		const char *name =
+		    lldpctl_atom_get_str(iface, lldpctl_k_interface_name);
+		lldpctl_atom_t *port = lldpctl_get_port(iface);
+		lldpctl_atom_t *med_policy = NULL, *med_policies = NULL;
+		lldpctl_atom_iter_t *iter;
+		long int i;
+
+		med_policies = lldpctl_atom_get(port, lldpctl_k_port_med_policies);
+		if (med_policies == NULL) {
+			log_warnx("lldpctl",
+			    "unable to remove LLDP-MED policies: support seems unavailable");
+			goto end;
+		}
+
+		/* A policy with type 0 erases the policy at the same index. */
+		for (i = 1, iter = lldpctl_atom_iter(med_policies); iter && i < type;
+		    i++)
+			iter = lldpctl_atom_iter_next(med_policies, iter);
+		if (iter) med_policy = lldpctl_atom_iter_value(med_policies, iter);
+		if (med_policy == NULL) {
+			log_warnx("lldpctl", "unable to find LLDP-MED policy for %s",
+			    name);
+			goto end;
+		}
+		if (lldpctl_atom_set_int(med_policy, lldpctl_k_med_policy_type, 0) ==
+			NULL ||
+		    lldpctl_atom_set(port, lldpctl_k_port_med_policies, med_policy) ==
+			NULL)
+			log_warnx("lldpctl",
+			    "unable to remove LLDP MED policy on %s. %s.", name,
+			    lldpctl_last_strerror(conn));
+		else
+			log_info("lldpctl",
+			    "LLDP-MED policy has been removed for port %s", name);
+
+	end:
+		lldpctl_atom_dec_ref(med_policy);
+		lldpctl_atom_dec_ref(med_policies);
+		lldpctl_atom_dec_ref(port);
+	}
+	return 1;
+}
+
 /**
  * Register `configure med location coordinate` commands.
  */
@@ -417,6 +481,31 @@ register_commands_medpol(struct cmd_node *configure_med)
 }
 
 /**
+ * Register `unconfigure med policy` commands.
+ */
+static void
+register_commands_medpol_unconfigure(struct cmd_node *unconfigure_med)
+{
+	struct cmd_node *unconfigure_medpolicy = commands_new(unconfigure_med, "policy",
+	    "MED policy configuration", NULL, NULL, NULL);
+
+	commands_new(unconfigure_medpolicy, NEWLINE, "Remove MED policy", cmd_check_env,
+	    cmd_medpolicy_remove, "application");
+
+	struct cmd_node *unconfigure_application =
+	    commands_new(unconfigure_medpolicy, "application", "MED policy application",
+		cmd_check_no_env, NULL, "application");
+
+	for (lldpctl_map_t *pol_map = lldpctl_key_get_map(lldpctl_k_med_policy_type);
+	    pol_map->string; pol_map++) {
+		char *tag = strdup(totag(pol_map->string));
+		SUPPRESS_LEAK(tag);
+		commands_new(unconfigure_application, tag, pol_map->string, NULL,
+		    cmd_store_app_env_value_and_pop2, pol_map->string);
+	}
+}
+
+/**
  * Register "configure med *"
  */
 void
@@ -432,6 +521,7 @@ register_commands_configure_med(struct cmd_node *configure,
 
 	register_commands_medloc(configure_med);
 	register_commands_medpol(configure_med);
+	register_commands_medpol_unconfigure(unconfigure_med);
 	register_commands_medpow(configure_med);
 	register_commands_faststart(configure_med, unconfigure_med);
 }
