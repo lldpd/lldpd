@@ -170,25 +170,31 @@ class TestLldpMed(object):
             out = {k[len(pfx) :]: v for k, v in out.items() if k.startswith(pfx)}
             assert out == expected
 
-    def test_med_policy_unconfigure(self, lldpd1, lldpd, lldpcli, namespaces):
+    def test_med_unconfigure(self, lldpd1, lldpd, lldpcli, namespaces):
         with namespaces(2):
             lldpd("-M", "1")
             for command in (
                 "configure med policy application voice vlan 500",
                 "configure med policy application video-conferencing dscp 3",
                 "unconfigure med policy application voice",
+                "configure med location elin 911",
+                "configure med location coordinate latitude 48.58667N "
+                "longitude 2.2014E altitude 117.47 m datum WGS84",
+                "unconfigure med location coordinate",
             ):
                 result = lldpcli(*shlex.split(command))
                 assert result.returncode == 0
             time.sleep(3)
         with namespaces(1):
-            pfx = "lldp.eth0.lldp-med.policy."
             out = lldpcli("-f", "keyvalue", "show", "neighbors", "details")
-            out = {k[len(pfx) :]: v for k, v in out.items() if k.startswith(pfx)}
-            assert out == {
+            pfx = "lldp.eth0.lldp-med.policy."
+            policy = {k[len(pfx) :]: v for k, v in out.items() if k.startswith(pfx)}
+            assert policy == {
                 "apptype": "Video Conferencing",
                 "defined": "yes",
                 "priority": "Best effort",
                 "pcp": "0",
                 "dscp": "3",
             }
+            assert not any(k.startswith("lldp.eth0.lldp-med.Coordinates.") for k in out)
+            assert out["lldp.eth0.lldp-med.ELIN.ecs"] == "911"

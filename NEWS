@@ -6,6 +6,7 @@ lldpd (not released)
    + Add back support for sending 802.3bt TLVs.
    + Add "unconfigure med policy application" to remove a MED network
      policy from ports.
+   + Add "unconfigure med location" to remove a MED location from ports.
  * Fix:
    + Truncate chassis ID, port ID, port description, system name and
      system description to 255 octets when sending LLDP, as required by

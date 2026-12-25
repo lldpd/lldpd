@@ -570,6 +570,21 @@ _client_handle_set_port(struct lldpd *cfg, struct lldpd_port *port,
 		if (newdata) memcpy(newdata, loc->data, loc->data_len);
 		loc->data = newdata;
 		port->p_med_cap_enabled |= LLDP_MED_CAP_LOCATION;
+	} else if (set->med_location) {
+		int i;
+		log_debug("rpc", "requested removal of MED location");
+		if (set->med_location->index >= LLDP_MED_LOCFORMAT_LAST) {
+			log_warnx("rpc", "invalid location index provided: %d",
+			    set->med_location->index);
+			return -1;
+		}
+		loc = &port->p_med_location[set->med_location->index];
+		free(loc->data);
+		memset(loc, 0, sizeof(struct lldpd_med_loc));
+		for (i = 0; i < LLDP_MED_LOCFORMAT_LAST; i++)
+			if (port->p_med_location[i].format != 0) break;
+		if (i == LLDP_MED_LOCFORMAT_LAST)
+			port->p_med_cap_enabled &= ~LLDP_MED_CAP_LOCATION;
 	}
 	if (set->med_power) {
 		log_debug("rpc", "requested change to MED power");
