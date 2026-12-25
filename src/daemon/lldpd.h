@@ -49,6 +49,9 @@
 #ifdef ENABLE_EDP
 #  include "protocols/edp.h"
 #endif
+#ifdef ENABLE_MNDP
+#  include "protocols/mndp.h"
+#endif
 
 #include "../compat/compat.h"
 #include "../marshal.h"
@@ -87,7 +90,7 @@ struct protocol {
 	int enabled;			 /* Is this protocol enabled? */
 	const char *name;		 /* Name of protocol */
 	char arg;			 /* Argument to enable this protocol */
-	int (*send)(PROTO_SEND_SIG);	 /* How to send a frame */
+	int (*send)(PROTO_SEND_SIG);	 /* How to send a frame, NULL if receive-only */
 	int (*decode)(PROTO_DECODE_SIG); /* How to decode a frame */
 	int (*guess)(PROTO_GUESS_SIG);	 /* Can be NULL, use MAC address in this case */
 	u_int8_t mac[3][ETHER_ADDR_LEN]; /* Destination MAC addresses used by this
@@ -167,6 +170,12 @@ int sonmp_decode(PROTO_DECODE_SIG);
 /* edp.c */
 int edp_send(PROTO_SEND_SIG);
 int edp_decode(PROTO_DECODE_SIG);
+#endif
+
+#ifdef ENABLE_MNDP
+/* mndp.c */
+int mndp_guess(PROTO_GUESS_SIG);
+int mndp_decode(PROTO_DECODE_SIG);
 #endif
 
 /* dmi.c */
@@ -260,6 +269,7 @@ void send_fd(enum priv_context, int);
 /* CDP: "ether dst 01:00:0c:cc:cc:cc" */
 /* SONMP: "ether dst 01:00:81:00:01:00" */
 /* EDP: "ether dst 00:e0:2b:00:00:00" */
+/* MNDP: "udp dst port 5678" (to 255.255.255.255 or ff02::1) */
 /* For optimization purpose, we first check if the first bit of the
    first byte is 1. if not, this can only be an EDP packet:
 
@@ -269,7 +279,9 @@ void send_fd(enum priv_context, int);
 					   ether dst 01:80:c2:00:00:00)) or
 		  (ether dst 01:e0:52:cc:cc:cc) or
 		  (ether dst 01:00:0c:cc:cc:cc) or
-		  (ether dst 01:00:81:00:01:00))) or
+		  (ether dst 01:00:81:00:01:00) or
+		  (ip and udp dst port 5678) or
+		  (ip6 and udp dst port 5678))) or
 		(ether dst 00:e0:2b:00:00:00)"
 */
 
@@ -278,15 +290,22 @@ void send_fd(enum priv_context, int);
 #endif
 #define LLDPD_FILTER_F                                                \
 	{ 0x30, 0, 0, 0x00000000 }, { 0x54, 0, 0, 0x00000001 },       \
-	    { 0x15, 0, 16, 0x00000001 }, { 0x28, 0, 0, 0x0000000c },  \
+	    { 0x15, 0, 30, 0x00000001 }, { 0x28, 0, 0, 0x0000000c },  \
 	    { 0x15, 0, 6, ETH_P_LLDP }, { 0x20, 0, 0, 0x00000002 },   \
 	    { 0x15, 2, 0, 0xc200000e }, { 0x15, 1, 0, 0xc2000003 },   \
 	    { 0x15, 0, 2, 0xc2000000 }, { 0x28, 0, 0, 0x00000000 },   \
-	    { 0x15, 12, 13, 0x00000180 }, { 0x20, 0, 0, 0x00000002 }, \
+	    { 0x15, 26, 27, 0x00000180 }, { 0x20, 0, 0, 0x00000002 }, \
 	    { 0x15, 0, 2, 0x52cccccc }, { 0x28, 0, 0, 0x00000000 },   \
-	    { 0x15, 8, 9, 0x000001e0 }, { 0x15, 1, 0, 0x0ccccccc },   \
+	    { 0x15, 22, 4, 0x000001e0 }, { 0x15, 1, 0, 0x0ccccccc },  \
 	    { 0x15, 0, 2, 0x81000100 }, { 0x28, 0, 0, 0x00000000 },   \
-	    { 0x15, 4, 5, 0x00000100 }, { 0x20, 0, 0, 0x00000002 },   \
+	    { 0x15, 18, 0, 0x00000100 }, { 0x28, 0, 0, 0x0000000c },  \
+	    { 0x15, 0, 7, 0x00000800 }, { 0x30, 0, 0, 0x00000017 },   \
+	    { 0x15, 0, 10, 0x00000011 }, { 0x28, 0, 0, 0x00000014 },  \
+	    { 0x45, 8, 0, 0x00001fff }, { 0xb1, 0, 0, 0x0000000e },   \
+	    { 0x48, 0, 0, 0x00000010 }, { 0x15, 9, 5, 0x0000162e },   \
+	    { 0x15, 0, 4, 0x000086dd }, { 0x30, 0, 0, 0x00000014 },   \
+	    { 0x15, 0, 2, 0x00000011 }, { 0x28, 0, 0, 0x00000038 },   \
+	    { 0x15, 4, 0, 0x0000162e }, { 0x20, 0, 0, 0x00000002 },   \
 	    { 0x15, 0, 3, 0x2b000000 }, { 0x28, 0, 0, 0x00000000 },   \
 	    { 0x15, 0, 1, 0x000000e0 }, { 0x6, 0, 0, 0x00040000 },    \
 	    { 0x6, 0, 0, 0x00000000 }

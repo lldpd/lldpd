@@ -72,6 +72,9 @@ version_display(FILE *destination, const char *progname, int verbose)
 #ifdef ENABLE_SONMP
 		"SONMP",
 #endif
+#ifdef ENABLE_MNDP
+		"MNDP",
+#endif
 		NULL
 	};
 	const char *const output_formats[] = { "TEXT", "KV", "JSON",
