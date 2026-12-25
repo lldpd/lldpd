@@ -169,3 +169,26 @@ class TestLldpMed(object):
             out = lldpcli("-f", "keyvalue", "show", "neighbors", "details")
             out = {k[len(pfx) :]: v for k, v in out.items() if k.startswith(pfx)}
             assert out == expected
+
+    def test_med_policy_unconfigure(self, lldpd1, lldpd, lldpcli, namespaces):
+        with namespaces(2):
+            lldpd("-M", "1")
+            for command in (
+                "configure med policy application voice vlan 500",
+                "configure med policy application video-conferencing dscp 3",
+                "unconfigure med policy application voice",
+            ):
+                result = lldpcli(*shlex.split(command))
+                assert result.returncode == 0
+            time.sleep(3)
+        with namespaces(1):
+            pfx = "lldp.eth0.lldp-med.policy."
+            out = lldpcli("-f", "keyvalue", "show", "neighbors", "details")
+            out = {k[len(pfx) :]: v for k, v in out.items() if k.startswith(pfx)}
+            assert out == {
+                "apptype": "Video Conferencing",
+                "defined": "yes",
+                "priority": "Best effort",
+                "pcp": "0",
+                "dscp": "3",
+            }

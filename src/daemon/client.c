@@ -534,6 +534,20 @@ _client_handle_set_port(struct lldpd *cfg, struct lldpd_port *port,
 		memcpy(&port->p_med_policy[set->med_policy->type - 1], set->med_policy,
 		    sizeof(struct lldpd_med_policy));
 		port->p_med_cap_enabled |= LLDP_MED_CAP_POLICY;
+	} else if (set->med_policy) {
+		int i;
+		log_debug("rpc", "requested removal of MED policy");
+		if (set->med_policy->index >= LLDP_MED_APPTYPE_LAST) {
+			log_warnx("rpc", "invalid policy index provided: %d",
+			    set->med_policy->index);
+			return -1;
+		}
+		memset(&port->p_med_policy[set->med_policy->index], 0,
+		    sizeof(struct lldpd_med_policy));
+		for (i = 0; i < LLDP_MED_APPTYPE_LAST; i++)
+			if (port->p_med_policy[i].type != 0) break;
+		if (i == LLDP_MED_APPTYPE_LAST)
+			port->p_med_cap_enabled &= ~LLDP_MED_CAP_POLICY;
 	}
 	if (set->med_location && set->med_location->format > 0) {
 		char *newdata = NULL;
