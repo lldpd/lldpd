@@ -241,6 +241,12 @@ enum priv_cmd {
 int priv_seccomp_init(int, int);
 #endif
 
+/* priv-landlock.c */
+#ifdef USE_LANDLOCK
+void priv_landlock_monitor(const char *, int);
+void priv_landlock_child(int);
+#endif
+
 /* privsep_io.c */
 enum priv_context { PRIV_PRIVILEGED, PRIV_UNPRIVILEGED };
 int may_read(enum priv_context, void *, size_t);

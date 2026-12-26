@@ -744,6 +744,9 @@ priv_init(const char *name, int snmp)
 				fatal("privsep", "unable to chroot");
 			if (chdir("/") != 0) fatal("privsep", "unable to chdir");
 			priv_drop(uid, gid);
+#  ifdef USE_LANDLOCK
+			priv_landlock_child(snmp);
+#  endif
 		}
 		close(pair[1]);
 		priv_ping();
@@ -758,6 +761,9 @@ priv_init(const char *name, int snmp)
 		priv_caps(uid, gid);
 #  ifdef HOST_OS_LINUX
 		asroot_lldp_handler();
+#  endif
+#  ifdef USE_LANDLOCK
+		priv_landlock_monitor(ctlname, snmp);
 #  endif
 
 		/* Install signal handlers */

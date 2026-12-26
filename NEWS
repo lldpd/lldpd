@@ -3,6 +3,9 @@ lldpd (not released)
    + On Linux, register a socket for the LLDP ethertype that discards
      everything. Received LLDPDUs are no longer counted as rx_dropped when
      an ingress qdisc or netfilter hook is attached to an interface.
+   + On Linux, restrict both processes with Landlock when the kernel
+     supports it. Notably, the monitor cannot modify arbitrary files
+     anymore. Use --disable-landlock to build without it.
    + Add back support for sending 802.3bt TLVs.
    + Add "unconfigure med policy application" to remove a MED network
      policy from ports.

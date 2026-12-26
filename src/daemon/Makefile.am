@@ -119,6 +119,11 @@ liblldpd_la_CFLAGS  += @libseccomp_CFLAGS@
 liblldpd_la_LIBADD  += @libseccomp_LIBS@
 endif
 
+# Landlock support
+if USE_LANDLOCK
+liblldpd_la_SOURCES += priv-landlock.c
+endif
+
 # Add SNMP support if needed
 if USE_SNMP
 noinst_LTLIBRARIES       += liblldpd-snmp.la
