@@ -55,6 +55,12 @@ check_edp_SOURCES = check_edp.c \
 check_fixedpoint_SOURCES = check_fixedpoint.c
 check_fixedpoint_LDADD = $(top_builddir)/src/lib/libfixedpoint.la $(LDADD)
 
+if USE_LANDLOCK
+TESTS += check_landlock
+check_landlock_SOURCES = check_landlock.c \
+	$(top_srcdir)/src/daemon/lldpd.h
+endif
+
 if USE_SNMP
 TESTS += check_snmp
 check_snmp_SOURCES = check_snmp.c \
