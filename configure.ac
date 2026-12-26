@@ -365,6 +365,7 @@ lldp_SYSTEMTAP
 lldp_ARG_ENABLE([privsep], [Privilege separation], [yes])
 lldp_ARG_WITH([privsep-user], [Which user to use for privilege separation], [_lldpd])
 lldp_ARG_WITH([privsep-group], [Which group to use for privilege separation], [_lldpd])
+lldp_ARG_ENABLE([landlock], [Landlock to restrict both processes (Linux only, experimental)], [no])
 
 # Directories
 dnl On autoconf 2.69 and before, runstatedir is not configurable, let be able to use it anyway
@@ -427,6 +428,7 @@ AM_CONDITIONAL([HAVE_CHECK], [test x"$have_check" = x"yes"])
 AM_CONDITIONAL([USE_SNMP], [test x"$with_snmp" = x"yes"])
 AM_CONDITIONAL([USE_XML], [test x"$with_xml" = x"yes"])
 AM_CONDITIONAL([USE_SECCOMP], [test x"$with_seccomp" = x"yes"])
+AM_CONDITIONAL([ENABLE_LANDLOCK], [test x"$enable_landlock" = x"yes"])
 dnl If old default of AR_FLAGS is otherwise being used (because of older automake),
 dnl replace it with one without 'u'
 AS_IF([test "x$AR_FLAGS" = "xcru"], [
@@ -470,6 +472,7 @@ cat <<EOF
   Enabled........: $enable_privsep
   User/group.....: ${with_privsep_user}/${with_privsep_group}
   Chroot.........: ${with_privsep_chroot}
+  Landlock.......: ${enable_landlock}
 
  Instrumentation (for devs only):
   Sanitizers.....: ${sanitizers:-none}

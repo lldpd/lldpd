@@ -59,6 +59,10 @@ create an empty directory `/usr/local/var/run/lldpd` (it needs to be
 owned by root, not `_lldpd`!). If you get fuzzy timestamps from
 syslog, copy `/etc/locatime` into the chroot.
 
+On Linux, use `./configure --enable-landlock` to also restrict both
+processes with Landlock when the kernel supports it. This prevents the
+monitor from modifying arbitrary files.
+
 `lldpcli` lets one query information collected through the command
 line. If you don't want to run it as root, just install it setuid or
 setgid `_lldpd`.
