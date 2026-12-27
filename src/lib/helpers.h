@@ -15,6 +15,10 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
+/* Power values are given in mW and stored in 0.1 W units in a
+ * uint16_t, so this is the largest representable value. */
+#define POWER_MAX 6553500
+
 const char *map_lookup(lldpctl_map_t *list, int n);
 int map_reverse_lookup(lldpctl_map_t *list, const char *string);
 
