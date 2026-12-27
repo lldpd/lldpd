@@ -1047,7 +1047,8 @@ _lldpctl_atom_set_int_med_power(lldpctl_atom_t *atom, lldpctl_key_t key, long in
 		port->p_med_power.priority = value;
 		return atom;
 	case lldpctl_k_med_power_val:
-		if (value < 0) goto bad;
+		/* Stored in 0.1 W units in a uint16_t, input is in mW. */
+		if (value < 0 || value > 6553500) goto bad;
 		port->p_med_power.val = value / 100;
 		return atom;
 	default:
