@@ -22,6 +22,7 @@ jobs:
           - "--enable-oldies"
           - "--enable-dtrace"
           - "--with-seccomp"
+          - "--enable-landlock"
         compiler:
           - gcc
         release:
