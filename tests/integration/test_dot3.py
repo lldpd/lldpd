@@ -147,3 +147,31 @@ class TestLldpDot3(object):
             out = lldpcli("-f", "keyvalue", "show", "neighbors", "details")
             assert out["lldp.eth0.port.power.requested"] == "20000"
             assert out["lldp.eth0.port.power.allocated"] == "19000"
+
+    def test_power_out_of_range(self, lldpd1, lldpd, lldpcli, namespaces):
+        # Power values are stored in 0.1 W units in a uint16_t and given
+        # in mW, so 6553500 mW is the maximum. 6553700 mW used to wrap
+        # to 100 mW instead of being refused.
+        with namespaces(2):
+            lldpd()
+            result = lldpcli(
+                *shlex.split(
+                    "configure dot3 power pd supported enabled paircontrol "
+                    "powerpairs spare class class-3 type 1 source pse "
+                    "priority low requested 10000 allocated 15000"
+                )
+            )
+            assert result.returncode == 0
+            time.sleep(3)
+            lldpcli(
+                *shlex.split(
+                    "configure dot3 power pd supported enabled paircontrol "
+                    "powerpairs spare class class-3 type 1 source pse "
+                    "priority low requested 6553700 allocated 6553600"
+                )
+            )
+            time.sleep(3)
+        with namespaces(1):
+            out = lldpcli("-f", "keyvalue", "show", "neighbors", "details")
+            assert out["lldp.eth0.port.power.requested"] == "10000"
+            assert out["lldp.eth0.port.power.allocated"] == "15000"
