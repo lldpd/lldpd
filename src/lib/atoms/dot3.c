@@ -420,11 +420,11 @@ _lldpctl_atom_set_int_dot3_power(lldpctl_atom_t *atom, lldpctl_key_t key,
 			goto bad;
 		}
 	case lldpctl_k_dot3_power_allocated:
-		if (value < 0) goto bad;
+		if (value < 0 || value > POWER_MAX) goto bad;
 		port->p_power.allocated = value / 100;
 		return atom;
 	case lldpctl_k_dot3_power_requested:
-		if (value < 0) goto bad;
+		if (value < 0 || value > POWER_MAX) goto bad;
 		port->p_power.requested = value / 100;
 		return atom;
 	/* 802.3bt additions */
@@ -432,15 +432,19 @@ _lldpctl_atom_set_int_dot3_power(lldpctl_atom_t *atom, lldpctl_key_t key,
 		port->p_power.pd_4pid = value;
 		return atom;
 	case lldpctl_k_dot3_power_requested_a:
+		if (value < 0 || value > POWER_MAX) goto bad;
 		port->p_power.requested_a = value / 100;
 		return atom;
 	case lldpctl_k_dot3_power_requested_b:
+		if (value < 0 || value > POWER_MAX) goto bad;
 		port->p_power.requested_b = value / 100;
 		return atom;
 	case lldpctl_k_dot3_power_allocated_a:
+		if (value < 0 || value > POWER_MAX) goto bad;
 		port->p_power.allocated_a = value / 100;
 		return atom;
 	case lldpctl_k_dot3_power_allocated_b:
+		if (value < 0 || value > POWER_MAX) goto bad;
 		port->p_power.allocated_b = value / 100;
 		return atom;
 	case lldpctl_k_dot3_power_pse_status:
@@ -468,6 +472,7 @@ _lldpctl_atom_set_int_dot3_power(lldpctl_atom_t *atom, lldpctl_key_t key,
 		port->p_power.pd_load = value;
 		return atom;
 	case lldpctl_k_dot3_power_pse_max:
+		if (value < 0 || value > POWER_MAX) goto bad;
 		port->p_power.pse_max = value / 100;
 		return atom;
 	default:
