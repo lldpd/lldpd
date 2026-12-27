@@ -420,7 +420,6 @@ _lldpctl_atom_set_int_dot3_power(lldpctl_atom_t *atom, lldpctl_key_t key,
 			goto bad;
 		}
 	case lldpctl_k_dot3_power_allocated:
-		/* Stored in 0.1 W units in a uint16_t, input is in mW. */
 		if (value < 0 || value > POWER_MAX) goto bad;
 		port->p_power.allocated = value / 100;
 		return atom;
