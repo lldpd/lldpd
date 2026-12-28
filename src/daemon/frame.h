@@ -54,30 +54,56 @@ static union {
 	} while (0)
 
 /* This set of macro are used to parse packets. The same variable as for POKE_*
- * are used. There is no check on boundaries. */
+ * are used. When reading past the end of the buffer, they jump to `malformed'.
+ * This is a safety net: decoders should check the size of what they read. When
+ * fuzzing, abort to not hide a missing check. */
 
-#define PEEK(type, func)                                           \
-	(memcpy(&type, pos, sizeof(type)), length -= sizeof(type), \
-	    pos += sizeof(type), func(type))
+#ifdef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
+#  define PEEK_ABORT abort()
+#else
+#  define PEEK_ABORT
+#endif
+#define PEEK_CHECK(bytes)                                     \
+	do {                                                  \
+		if (length < 0 || (size_t)(bytes) > length) { \
+			PEEK_ABORT;                           \
+			goto malformed;                       \
+		}                                             \
+	} while (0)
+#define PEEK(type, func)                          \
+	({                                        \
+		PEEK_CHECK(sizeof(type));         \
+		memcpy(&type, pos, sizeof(type)); \
+		length -= sizeof(type);           \
+		pos += sizeof(type);              \
+		func(type);                       \
+	})
 #define PEEK_UINT8 PEEK(types.f_uint8, )
 #define PEEK_UINT16 PEEK(types.f_uint16, ntohs)
 #define PEEK_UINT32 PEEK(types.f_uint32, ntohl)
 #define PEEK_BYTES(value, bytes)           \
 	do {                               \
+		PEEK_CHECK(bytes);         \
 		memcpy(value, pos, bytes); \
 		length -= (bytes);         \
 		pos += (bytes);            \
 	} while (0)
 #define PEEK_DISCARD(bytes)        \
 	do {                       \
+		PEEK_CHECK(bytes); \
 		length -= (bytes); \
 		pos += (bytes);    \
 	} while (0)
 #define PEEK_DISCARD_UINT8 PEEK_DISCARD(1)
 #define PEEK_DISCARD_UINT16 PEEK_DISCARD(2)
 #define PEEK_DISCARD_UINT32 PEEK_DISCARD(4)
-#define PEEK_CMP(value, bytes) \
-	(length -= (bytes), pos += (bytes), memcmp(pos - bytes, value, bytes))
+#define PEEK_CMP(value, bytes)                       \
+	({                                           \
+		PEEK_CHECK(bytes);                   \
+		length -= (bytes);                   \
+		pos += (bytes);                      \
+		memcmp(pos - (bytes), value, bytes); \
+	})
 #define PEEK_SAVE POKE_SAVE
 #define PEEK_RESTORE POKE_RESTORE
 

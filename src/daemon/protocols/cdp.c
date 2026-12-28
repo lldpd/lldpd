@@ -344,7 +344,7 @@ cdp_decode(struct lldpd *cfg, char *frame, int s, struct lldpd_hardware *hardwar
 	}
 	PEEK_DISCARD(ETHER_ADDR_LEN); /* Don't care of source address */
 	len_eth = PEEK_UINT16;
-	if (len_eth > length) {
+	if (len_eth > length || len_eth < 8 /* LLC */ + 4 /* CDP header */) {
 		log_warnx("cdp", "incorrect 802.3 frame size reported on %s",
 		    hardware->h_ifname);
 		goto malformed;
@@ -694,6 +694,8 @@ cdp_guess(char *pos, int length, int version)
 	PEEK_DISCARD_UINT16; /* Ethernet */
 	PEEK_DISCARD(8);     /* LLC */
 	return (PEEK_UINT8 == version);
+malformed:
+	return 0;
 }
 
 int
