@@ -254,8 +254,8 @@ sonmp_send(struct lldpd *global, struct lldpd_hardware *hardware)
 
 	POKE_RESTORE(pos_pid); /* Modify LLC PID */
 	(void)POKE_UINT16(LLC_PID_SONMP_FLATNET);
-	POKE_RESTORE(packet);		  /* Go to the beginning */
-	PEEK_DISCARD(ETHER_ADDR_LEN - 1); /* Modify the last byte of the MAC address */
+	/* Modify the last byte of the MAC address */
+	POKE_RESTORE(packet + ETHER_ADDR_LEN - 1);
 	(void)POKE_UINT8(1);
 
 	if (interfaces_send_helper(global, hardware, (char *)packet, end - packet) ==
