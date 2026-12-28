@@ -28,7 +28,9 @@ liblldpd_la_SOURCES  = \
 	protocols/sonmp.c \
 	protocols/sonmp.h \
 	protocols/edp.c \
-	protocols/edp.h
+	protocols/edp.h \
+	protocols/mndp.c \
+	protocols/mndp.h
 liblldpd_la_CFLAGS   = $(AM_CFLAGS) @libevent_CFLAGS@ @libcap_CFLAGS@
 liblldpd_la_CPPFLAGS = $(AM_CPPFLAGS) -DSYSCONFDIR='"$(sysconfdir)"' -DLLDPCLI_PATH='"$(sbindir)/lldpcli"'
 liblldpd_la_LIBADD   = \

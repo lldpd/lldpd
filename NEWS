@@ -7,6 +7,9 @@ lldpd (not released)
    + Add "unconfigure med policy application" to remove a MED network
      policy from ports.
    + Add "unconfigure med location" to remove a MED location from ports.
+   + Add reception of MNDP (MikroTik Neighbor Discovery Protocol) with
+     -t, notably for MikroTik switches running SwOS, which do not speak
+     LLDP (#424).
  * Fix:
    + Truncate chassis ID, port ID, port description, system name and
      system description to 255 octets when sending LLDP, as required by

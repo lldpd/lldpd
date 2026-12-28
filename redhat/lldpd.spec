@@ -9,6 +9,7 @@
 %bcond_without edp
 %bcond_without sonmp
 %bcond_without fdp
+%bcond_without mndp
 %bcond_without lldpmed
 %bcond_without dot1
 %bcond_without dot3
@@ -102,7 +103,7 @@ inter-vendor compatible mechanism to deliver Link-Layer notifications
 to adjacent network devices.
 
 This daemon is also able to deal with CDP, FDP, SONMP and EDP
-protocol. It also handles LLDP-MED extension.
+protocol and to receive MNDP. It also handles LLDP-MED extension.
 
 %package devel
 Summary:  Implementation of IEEE 802.1ab - Tools and header files for developers
@@ -148,6 +149,11 @@ to adjacent network devices.
    --enable-fdp \
 %else
    --disable-fdp \
+%endif
+%if %{with mndp}
+   --enable-mndp \
+%else
+   --disable-mndp \
 %endif
 %if %{with lldpmed}
    --enable-lldpmed \

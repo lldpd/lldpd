@@ -21,7 +21,7 @@
 .Nd LLDP daemon
 .Sh SYNOPSIS
 .Nm
-.Op Fl dxcseiklrv
+.Op Fl dxcsetiklrv
 .Op Fl D Ar debug
 .Op Fl p Ar pidfile
 .Op Fl S Ar description
@@ -89,6 +89,8 @@ EDP PDU encoding/decoding.
 CDP/FDP PDU encoding/decoding.
 .It Sy sonmp
 SONMP PDU encoding/decoding.
+.It Sy mndp
+MNDP PDU decoding.
 .It Sy event
 Events management.
 .It Sy libevent
@@ -180,6 +182,28 @@ sent even when there is no SONMP peer detected.
 Enable the support of EDP protocol to deal with Extreme routers and
 switches that do not speak LLDP. If repeated, EDP packets will be sent
 even when there is no EDP peer detected.
+.It Fl t
+Enable the reception of MNDP (MikroTik Neighbor Discovery Protocol) to
+discover MikroTik switches running SwOS that do not speak LLDP. MNDP is
+only decoded,
+.Nm
+never sends MNDP packets. MNDP packets are received over IPv4 and IPv6.
+As they are sent over UDP to the IPv4 broadcast address and to
+ff02::1, they are forwarded by all bridges and neighbors that are not
+directly connected may be discovered. Only one MNDP
+neighbor is kept for each MAC address and interface name: a MikroTik
+router is seen as a different neighbor through each of its interfaces.
+The TTL sent by RouterOS 7.24 and later is used, otherwise MNDP
+neighbors expire after 180 seconds. When a MikroTik device shuts down,
+it may send a message removing all the MNDP neighbors with its MAC
+address on the receiving port.
+When there are neighbors speaking other protocols on a port, for
+example a switch speaking LLDP between this host and the MikroTik
+devices, MNDP neighbors are hidden by the default smart filter. Use
+.Fl H Ar 6
+to disable incoming filtering and display them, or display hidden
+neighbors with
+.Xr lldpcli 8 .
 .It Fl l
 Force to send LLDP packets even when there is no LLDP peer detected
 but there is a peer speaking another protocol detected. By default,
@@ -330,7 +354,9 @@ filtering,
 .Nm
 will also try to select one protocol and only speak this
 protocol. The filtering is done per port. Each port may select a
-different protocol.
+different protocol. Receive-only protocols (MNDP) are only selected
+by incoming filtering and only when there is no neighbor speaking
+another protocol.
 .Pp
 There are two additional criteria when enabling filtering: allowing
 one or several protocols to be selected (in case of a tie) and

@@ -30,7 +30,7 @@ Description: implementation of IEEE 802.1ab (LLDP)
  agent through AgentX protocol.
  .
  This daemon is also able to deal with CDP, SONMP, FDP and EDP
- protocol. It also handles LLDP-MED extension.
+ protocol and to receive MNDP. It also handles LLDP-MED extension.
 
 Package: liblldpctl-dev
 Section: libdevel
@@ -48,6 +48,6 @@ Description: implementation of IEEE 802.1ab (LLDP) - development files
  agent through AgentX protocol.
  .
  This daemon is also able to deal with CDP, SONMP, FDP and EDP
- protocol. It also handles LLDP-MED extension.
+ protocol and to receive MNDP. It also handles LLDP-MED extension.
  .
  This package contains development files to develop clients for lldpd.

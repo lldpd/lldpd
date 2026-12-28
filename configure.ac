@@ -380,11 +380,12 @@ lldp_ARG_WITH_UNQUOTED([netlink-max-receive-bufsize], [Netlink maximum receive b
 lldp_ARG_WITH_UNQUOTED([netlink-receive-bufsize], [Netlink initial receive buffer size], [0])
 lldp_ARG_WITH_UNQUOTED([netlink-send-bufsize], [Netlink send buffer size], [0])
 
-# CDP/FDP/EDP/SONMP
+# CDP/FDP/EDP/SONMP/MNDP
 lldp_ARG_ENABLE([cdp], [Cisco Discovery Protocol], [yes])
 lldp_ARG_ENABLE([fdp], [Foundry Discovery Protocol], [yes])
 lldp_ARG_ENABLE([edp], [Extreme Discovery Protocol], [yes])
 lldp_ARG_ENABLE([sonmp], [SynOptics Network Management Protocol], [yes])
+lldp_ARG_ENABLE([mndp], [MikroTik Neighbor Discovery Protocol], [yes])
 
 # LLDPMED/Dot1/Dot3
 lldp_ARG_ENABLE([lldpmed], [LLDP-MED extension], [yes])
@@ -457,6 +458,7 @@ cat <<EOF
   FDP............: $enable_fdp
   EDP............: $enable_edp
   SONMP..........: $enable_sonmp
+  MNDP...........: $enable_mndp
   LLDPMED........: $enable_lldpmed
   DOT1...........: $enable_dot1
   DOT3...........: $enable_dot3
