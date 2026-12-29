@@ -496,6 +496,83 @@ length: 4 IP address: 172.66.55.3 Port ID: FastEthernet0/0 Type: Port ID (0x0003
 }
 END_TEST
 
+/* Build a minimal CDP frame from a list of (type, value) TLVs and
+ * return the cdp_decode() result. A NULL value ends the list. */
+static int
+decode_cdp_tlvs(const int *types, const char **values)
+{
+	char frame[512];
+	int len = 0, i;
+	static const char header[] = { 0x01, 0x00, 0x0c, 0xcc, 0xcc, 0xcc,
+		0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x00, 0x00, 0xaa, 0xaa,
+		0x03, 0x00, 0x00, 0x0c, 0x20, 0x00, 0x02, 0xb4, 0x00, 0x00 };
+	struct lldpd_chassis *nchassis = NULL;
+	struct lldpd_port *nport = NULL;
+	int result;
+
+	memcpy(frame, header, sizeof(header));
+	len = sizeof(header);
+	for (i = 0; values[i] != NULL; i++) {
+		int vlen = strlen(values[i]);
+		frame[len++] = types[i] >> 8;
+		frame[len++] = types[i] & 0xff;
+		frame[len++] = (vlen + 4) >> 8;
+		frame[len++] = (vlen + 4) & 0xff;
+		memcpy(frame + len, values[i], vlen);
+		len += vlen;
+	}
+	/* Capabilities and software version are mandatory too. */
+	frame[len++] = 0x00; frame[len++] = 0x04;
+	frame[len++] = 0x00; frame[len++] = 0x08;
+	frame[len++] = 0x00; frame[len++] = 0x00;
+	frame[len++] = 0x00; frame[len++] = 0x11;
+	frame[len++] = 0x00; frame[len++] = 0x05;
+	frame[len++] = 0x00; frame[len++] = 0x09;
+	memcpy(frame + len, "sw-os", 5);
+	len += 5;
+	frame[12] = (len - 14) >> 8;
+	frame[13] = (len - 14) & 0xff;
+
+	result = cdp_decode(NULL, frame, len, &hardware, &nchassis, &nport);
+	if (nchassis) lldpd_chassis_cleanup(nchassis, 1);
+	if (nport) {
+		lldpd_port_cleanup(nport, 1);
+		free(nport);
+	}
+	return result;
+}
+
+START_TEST(test_recv_cdp_identity_tlvs)
+{
+	/* A single non-empty device and port ID is accepted. */
+	{
+		const int types[] = { 0x0001, 0x0003 };
+		const char *values[] = { "sw1", "Gi1", NULL };
+		ck_assert_int_eq(decode_cdp_tlvs(types, values), 1);
+	}
+	/* An empty device ID must not create a neighbor with a
+	 * zero-length chassis ID. */
+	{
+		const int types[] = { 0x0001, 0x0003 };
+		const char *values[] = { "", "Gi1", NULL };
+		ck_assert_int_eq(decode_cdp_tlvs(types, values), -1);
+	}
+	/* A second device ID must not silently replace the first. */
+	{
+		const int types[] = { 0x0001, 0x0001, 0x0003 };
+		const char *values[] = { "first", "second", "Gi1", NULL };
+		ck_assert_int_eq(decode_cdp_tlvs(types, values), -1);
+	}
+	/* A second port ID must not silently replace the first. */
+	{
+		const int types[] = { 0x0001, 0x0003, 0x0003 };
+		const char *values[] = { "sw1", "Gi1", "Gi2", NULL };
+		ck_assert_int_eq(decode_cdp_tlvs(types, values), -1);
+	}
+}
+END_TEST
+
+
 #endif
 
 static Suite *
@@ -514,6 +591,7 @@ cdp_suite(void)
 
 	tcase_add_test(tc_receive, test_recv_cdpv1);
 	tcase_add_test(tc_receive, test_recv_cdpv2);
+	tcase_add_test(tc_receive, test_recv_cdp_identity_tlvs);
 	suite_add_tcase(s, tc_receive);
 #endif
 
