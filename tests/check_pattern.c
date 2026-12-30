@@ -115,6 +115,22 @@ START_TEST(test_allowlist)
 }
 END_TEST
 
+START_TEST(test_alias)
+{
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "eth0", 0), 1);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "10.*", 0), 1);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "10.0.0.1", 0), 2);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "eth1", 0), 0);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "eth0,!10.*", 0), 0);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "!10.*,eth0", 0), 0);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "10.*,!eth0", 0), 0);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "!eth0", 1), 0);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "!10.*", 1), 0);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", "eth0", "!10.*,!!eth0", 0), 1);
+	ck_assert_int_eq(pattern_match_alias("10.0.0.1", NULL, "10.*,!eth0", 0), 1);
+}
+END_TEST
+
 static Suite *
 pattern_suite(void)
 {
@@ -130,6 +146,7 @@ pattern_suite(void)
 	tcase_add_test(tc_pattern, test_match_and_denylist);
 	tcase_add_test(tc_pattern, test_denylist_wildcard);
 	tcase_add_test(tc_pattern, test_allowlist);
+	tcase_add_test(tc_pattern, test_alias);
 	suite_add_tcase(s, tc_pattern);
 
 	return s;

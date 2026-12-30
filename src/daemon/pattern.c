@@ -20,10 +20,20 @@
 #include <string.h>
 #include <fnmatch.h>
 
+static int
+pattern_match_one(const char *pattern, const char *string, const char *alias)
+{
+	return fnmatch(pattern, string, 0) == 0 ||
+	    (alias && fnmatch(pattern, alias, 0) == 0);
+}
+
 /**
  * Match a list of patterns.
  *
  * @param string   String to match against the list of patterns
+ * @param alias    Other name to match against the list of patterns, or NULL. A
+ *                 pattern matches if it matches either `string` or `alias`.
+ *                 Only `string` is considered for an exact match.
  * @param patterns List of comma separated patterns. A pattern may
  *                 begin by `!` to negate it. In this case, it is
  *                 denied. A pattern may begin with `!!`. In this
@@ -42,7 +52,7 @@
  *         interface match is exact, in this case return PATTERN_MATCH_ALLOWED_EXACT.
  */
 enum pattern_match_result
-pattern_match(char *string, char *patterns, int found)
+pattern_match_alias(char *string, char *alias, char *patterns, int found)
 {
 	char *pattern;
 	int denied = 0;
@@ -56,17 +66,18 @@ pattern_match(char *string, char *patterns, int found)
 	for (pattern = strtok(patterns, ","); pattern != NULL;
 	    pattern = strtok(NULL, ",")) {
 		if ((pattern[0] == '!') && (pattern[1] == '!') &&
-		    (fnmatch(pattern + 2, string, 0) == 0)) {
+		    pattern_match_one(pattern + 2, string, alias)) {
 			/* Allowed. No need to search further. */
 			found = (strcmp(pattern + 2, string)) ?
 			    PATTERN_MATCH_ALLOWED :
 			    PATTERN_MATCH_ALLOWED_EXACT;
 			break;
 		}
-		if ((pattern[0] == '!') && (fnmatch(pattern + 1, string, 0) == 0)) {
+		if ((pattern[0] == '!') &&
+		    pattern_match_one(pattern + 1, string, alias)) {
 			denied = 1;
 			found = PATTERN_MATCH_DENIED;
-		} else if (!denied && fnmatch(pattern, string, 0) == 0) {
+		} else if (!denied && pattern_match_one(pattern, string, alias)) {
 			if (!strcmp(pattern, string)) {
 				found = PATTERN_MATCH_ALLOWED_EXACT;
 			} else if (found < 2) {
@@ -77,4 +88,15 @@ pattern_match(char *string, char *patterns, int found)
 
 	free(patterns);
 	return found;
+}
+
+/**
+ * Match a list of patterns against a single string.
+ *
+ * @see pattern_match_alias()
+ */
+enum pattern_match_result
+pattern_match(char *string, char *patterns, int found)
+{
+	return pattern_match_alias(string, NULL, patterns, found);
 }

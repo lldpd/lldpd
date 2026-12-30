@@ -405,30 +405,21 @@ interfaces_helper_chassis(struct lldpd *cfg, struct interfaces_device_list *inte
 #undef IN6_IS_ADDR_GLOBAL
 #define IN6_IS_ADDR_GLOBAL(a) (!IN6_IS_ADDR_LOOPBACK(a) && !IN6_IS_ADDR_LINKLOCAL(a))
 
+/* An address is known by its value and by the name of its interface. Both are
+   matched together: when one of them is denied, the other one should not be able
+   to allow the address. */
 static int
 interfaces_allowed_mgt(struct lldpd *cfg, struct interfaces_device_list *interfaces,
     struct interfaces_address *addr, char *addrstrbuf, int allnegative)
 {
 	struct interfaces_device *device;
-	int addr_match, device_match;
 	if (cfg->g_config.c_mgmt_pattern == NULL) {
 		return 1;
 	}
 	device = interfaces_indextointerface(interfaces, addr->index);
-	if (allnegative) {
-		addr_match = pattern_match(addrstrbuf, cfg->g_config.c_mgmt_pattern,
-		    PATTERN_MATCH_ALLOWED);
-		device_match = device &&
-		    pattern_match(device->name, cfg->g_config.c_mgmt_pattern,
-			PATTERN_MATCH_ALLOWED);
-		return addr_match && device_match;
-	}
-	addr_match = pattern_match(addrstrbuf, cfg->g_config.c_mgmt_pattern,
-	    PATTERN_MATCH_DENIED);
-	device_match = device &&
-	    pattern_match(device->name, cfg->g_config.c_mgmt_pattern,
-		PATTERN_MATCH_DENIED);
-	return addr_match || device_match;
+	if (allnegative && !device) return 0;
+	return pattern_match_alias(addrstrbuf, device ? device->name : NULL,
+		   cfg->g_config.c_mgmt_pattern, allnegative) != PATTERN_MATCH_DENIED;
 }
 
 /* Add management addresses for the given family. We only take one of each
