@@ -200,6 +200,14 @@ selected. If you want to remove IPv6 addresses, you can use
 .Em !*:* .
 If an interface name is matched, the first IPv4 address and the first
 IPv6 address associated to this interface will be chosen.
+An address is not used if either the address or its interface is
+forbidden, unless one of them is allowed back with two exclamation
+marks. For example,
+.Em eth0,!10.*
+selects the addresses of
+.Em eth0
+except the ones starting with
+.Em 10. .
 .It Fl u Ar file
 Specify the Unix-domain socket used for communication with
 .Xr lldpctl 8 .

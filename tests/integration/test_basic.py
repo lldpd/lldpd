@@ -288,6 +288,33 @@ def test_management_interface(lldpd1, lldpd, lldpcli, links, namespaces):
         assert out["lldp.eth0.chassis.mgmt-iface"] == ["4", "4"]
 
 
+@pytest.mark.parametrize(
+    "pattern, expected",
+    [
+        # Address denied, interface allowed
+        ("eth1,!192.168.*,!*:*", "172.25.21.47"),
+        ("eth*,!192.168.14.2,!*:*", "172.25.21.47"),
+        # Interface denied, address allowed
+        ("192.168.*,172.25.*,!eth1", None),
+        # Allowed back
+        ("172.25.*,!eth1,!!192.168.*", "192.168.14.2"),
+    ],
+)
+def test_management_address_and_interface(
+    lldpd1, lldpd, lldpcli, links, namespaces, pattern, expected
+):
+    with namespaces(2):
+        with pyroute2.IPRoute() as ipr:
+            idx = ipr.link_lookup(ifname="eth1")[0]
+            ipr.addr("add", index=idx, address="192.168.14.2", prefixlen=24)
+            ipr.addr("add", index=idx, address="172.25.21.47", prefixlen=24)
+        lldpd("-m", pattern)
+    with namespaces(1):
+        out = lldpcli("-f", "keyvalue", "show", "neighbors")
+        assert out["lldp.eth0.chassis.name"] == "ns-2.example.com"
+        assert out.get("lldp.eth0.chassis.mgmt-ip") == expected
+
+
 def test_change_management_address(lldpd1, lldpd, lldpcli, links, namespaces):
     with namespaces(2):
         with pyroute2.IPRoute() as ipr:
