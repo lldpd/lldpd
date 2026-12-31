@@ -413,6 +413,14 @@ cdp_decode(struct lldpd *cfg, char *frame, int s, struct lldpd_hardware *hardwar
 		}
 		switch (tlv_type) {
 		case CDP_TLV_CHASSIS:
+			if (tlv_len == 0) {
+				log_warn("cdp", "empty device ID received");
+				goto malformed;
+			}
+			if (chassis->c_id != NULL) {
+				log_warn("cdp", "device ID TLV received twice");
+				goto malformed;
+			}
 			free(chassis->c_name);
 			if ((chassis->c_name = (char *)calloc(1, tlv_len + 1)) ==
 			    NULL) {
@@ -498,6 +506,10 @@ cdp_decode(struct lldpd *cfg, char *frame, int s, struct lldpd_hardware *hardwar
 		case CDP_TLV_PORT:
 			if (tlv_len == 0) {
 				log_warn("cdp", "too short port description received");
+				goto malformed;
+			}
+			if (port->p_id != NULL) {
+				log_warn("cdp", "port ID TLV received twice");
 				goto malformed;
 			}
 			free(port->p_descr);
